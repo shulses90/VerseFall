@@ -1,5 +1,6 @@
 {
-  "name": "Versefall: War of the Absolutes",
+  "name": "Remix Versefall: War of the Absolutes",
   "description": "A dynamic, AI-powered strategic text adventure. Choose a faction, forge alliances, and fight the encroaching silence of The Absolute in a multiverse of conflicting ideologies.",
-  "requestFramePermissions": []
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

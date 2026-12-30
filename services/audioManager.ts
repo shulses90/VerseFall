@@ -23,13 +23,13 @@ let globalVolume = 0.30;
 const mtof = (note: number) => 440 * Math.pow(2, (note - 69) / 12);
 const N = null; // Rest
 
-// Composition Helpers to build long structures
+// Composition Helpers
 const seq = <T>(...parts: T[][]): T[] => parts.flat();
 const rep = <T>(part: T[], times: number): T[] => (Array(times).fill(part) as T[][]).flat();
+// Transpose helper
 const trans = (part: (number | null)[], semitones: number) => part.map(n => n === null ? null : (n as number) + semitones);
-const sil = (steps: number) => Array(steps).fill(null);
 
-// --- REVERB (The "SNES/GBA" Atmosphere) ---
+// --- REVERB & FX ---
 const createImpulseResponse = (duration: number, decay: number) => {
     if (!audioCtx) return null;
     const length = audioCtx.sampleRate * duration;
@@ -45,11 +45,9 @@ const createImpulseResponse = (duration: number, decay: number) => {
     return impulse;
 };
 
-// --- INSTRUMENTS (Sound Design) ---
-// Sakuraba style relies on: Sharp Brass, Breathy Flutes, Fast Arps, Rock Organs.
-
+// --- INSTRUMENTS (Sakuraba Style) ---
 const Instruments = {
-    // RPG Flute: Triangle wave + white noise breath + heavy vibrato
+    // Flute with heavy vibrato (The "Golden Sun" voice)
     flute: (ctx: AudioContext, dest: AudioNode, note: number, time: number, dur: number) => {
         const osc = ctx.createOscillator();
         const noise = ctx.createBufferSource();
@@ -57,20 +55,19 @@ const Instruments = {
         const noiseGain = ctx.createGain();
         const filter = ctx.createBiquadFilter();
 
-        // Tone
         osc.type = 'triangle';
         osc.frequency.value = mtof(note);
 
-        // Vibrato (Essential for the style)
+        // Vibrato
         const vib = ctx.createOscillator();
         const vibGain = ctx.createGain();
-        vib.frequency.value = 6; // 6Hz vibrato
-        vibGain.gain.value = 6; // Depth
+        vib.frequency.value = 6; 
+        vibGain.gain.value = 5; 
         vib.connect(vibGain).connect(osc.frequency);
         vib.start(time); 
         vib.stop(time + dur);
 
-        // Breath Noise
+        // Breath
         const bSize = ctx.sampleRate * 2;
         const b = ctx.createBuffer(1, bSize, ctx.sampleRate);
         const d = b.getChannelData(0);
@@ -82,17 +79,15 @@ const Instruments = {
         noiseFilter.type = 'bandpass';
         noiseFilter.frequency.value = 2000;
         noise.connect(noiseFilter).connect(noiseGain);
-        noiseGain.gain.value = 0.05; // Subtle breath
+        noiseGain.gain.value = 0.04; 
         noiseGain.connect(env);
 
-        // Routing
         osc.connect(env);
         env.connect(dest);
 
-        // Envelope (Soft attack)
         env.gain.setValueAtTime(0, time);
-        env.gain.linearRampToValueAtTime(0.3, time + 0.1);
-        env.gain.setValueAtTime(0.3, time + dur - 0.1);
+        env.gain.linearRampToValueAtTime(0.25, time + 0.05);
+        env.gain.setValueAtTime(0.25, time + dur - 0.05);
         env.gain.linearRampToValueAtTime(0, time + dur + 0.1);
 
         osc.start(time);
@@ -102,8 +97,8 @@ const Instruments = {
         activeNodes.push(osc, noise, env, vib);
     },
 
-    // Heroic Brass: Sawtooths, slightly detuned, filter swells
-    brass: (ctx: AudioContext, dest: AudioNode, note: number, time: number, dur: number, vol: number = 0.3) => {
+    // Synth Brass (Bright, Punchy)
+    brass: (ctx: AudioContext, dest: AudioNode, note: number, time: number, dur: number, vol: number = 0.25) => {
         const osc1 = ctx.createOscillator();
         const osc2 = ctx.createOscillator();
         const filter = ctx.createBiquadFilter();
@@ -112,18 +107,18 @@ const Instruments = {
         osc1.type = 'sawtooth';
         osc2.type = 'sawtooth';
         osc1.frequency.value = mtof(note);
-        osc2.frequency.value = mtof(note) * 1.004; // Detune for thickness
+        osc2.frequency.value = mtof(note) * 1.005;
 
         filter.type = 'lowpass';
-        filter.Q.value = 2;
-        filter.frequency.setValueAtTime(600, time);
-        filter.frequency.linearRampToValueAtTime(3000, time + 0.1); // "Blat" sound
-        filter.frequency.exponentialRampToValueAtTime(800, time + dur);
+        filter.Q.value = 3;
+        filter.frequency.setValueAtTime(800, time);
+        filter.frequency.linearRampToValueAtTime(4000, time + 0.05); // Attack bite
+        filter.frequency.exponentialRampToValueAtTime(1000, time + dur);
 
         env.gain.setValueAtTime(0, time);
-        env.gain.linearRampToValueAtTime(vol, time + 0.05);
-        env.gain.exponentialRampToValueAtTime(vol * 0.5, time + 0.3); // Decay to sustain
-        env.gain.linearRampToValueAtTime(0, time + dur + 0.1);
+        env.gain.linearRampToValueAtTime(vol, time + 0.03);
+        env.gain.exponentialRampToValueAtTime(vol * 0.6, time + 0.2);
+        env.gain.linearRampToValueAtTime(0, time + dur + 0.05);
 
         osc1.connect(filter);
         osc2.connect(filter);
@@ -136,7 +131,7 @@ const Instruments = {
         activeNodes.push(osc1, osc2, env);
     },
 
-    // Harp/Pluck: Fast attack, long decay
+    // Fast Pluck / Harp
     harp: (ctx: AudioContext, dest: AudioNode, note: number, time: number, dur: number) => {
         const osc = ctx.createOscillator();
         const env = ctx.createGain();
@@ -144,8 +139,8 @@ const Instruments = {
         osc.frequency.value = mtof(note);
 
         env.gain.setValueAtTime(0, time);
-        env.gain.linearRampToValueAtTime(0.3, time + 0.01);
-        env.gain.exponentialRampToValueAtTime(0.001, time + 2.0); // Ring out
+        env.gain.linearRampToValueAtTime(0.25, time + 0.01);
+        env.gain.exponentialRampToValueAtTime(0.001, time + 1.5); 
 
         osc.connect(env).connect(dest);
         osc.start(time);
@@ -153,22 +148,22 @@ const Instruments = {
         activeNodes.push(osc, env);
     },
 
-    // Prog Bass: Punchy square/saw hybrid
+    // Driving Bass (Square/Saw)
     bass: (ctx: AudioContext, dest: AudioNode, note: number, time: number, dur: number) => {
         const osc = ctx.createOscillator();
         const filter = ctx.createBiquadFilter();
         const env = ctx.createGain();
 
-        osc.type = 'square';
-        osc.frequency.value = mtof(note - 12); // Sub octave
+        osc.type = 'sawtooth';
+        osc.frequency.value = mtof(note - 12); 
 
         filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(200, time);
-        filter.frequency.exponentialRampToValueAtTime(1000, time + 0.05); // Slap
+        filter.frequency.setValueAtTime(150, time);
+        filter.frequency.exponentialRampToValueAtTime(1500, time + 0.05); // Slap
         filter.frequency.exponentialRampToValueAtTime(300, time + 0.2);
 
         env.gain.setValueAtTime(0, time);
-        env.gain.linearRampToValueAtTime(0.5, time + 0.02);
+        env.gain.linearRampToValueAtTime(0.4, time + 0.02);
         env.gain.linearRampToValueAtTime(0, time + dur + 0.05);
 
         osc.connect(filter).connect(env).connect(dest);
@@ -177,8 +172,7 @@ const Instruments = {
         activeNodes.push(osc, env);
     },
 
-    // Strings/Pad: Slow attack, rich
-    strings: (ctx: AudioContext, dest: AudioNode, note: number, time: number, dur: number, vol: number = 0.2) => {
+    strings: (ctx: AudioContext, dest: AudioNode, note: number, time: number, dur: number, vol: number = 0.15) => {
         const osc1 = ctx.createOscillator();
         const osc2 = ctx.createOscillator();
         const env = ctx.createGain();
@@ -186,29 +180,27 @@ const Instruments = {
         osc1.type = 'sawtooth';
         osc2.type = 'sawtooth';
         osc1.frequency.value = mtof(note);
-        osc2.frequency.value = mtof(note) * 1.01; // Detune
+        osc2.frequency.value = mtof(note) * 1.01; 
 
-        // High shelf to tame harshness
         const filter = ctx.createBiquadFilter();
         filter.type = 'lowpass';
-        filter.frequency.value = 2000;
+        filter.frequency.value = 2500;
 
         env.gain.setValueAtTime(0, time);
-        env.gain.linearRampToValueAtTime(vol, time + 0.4); // Slow attack
-        env.gain.linearRampToValueAtTime(vol, time + dur - 0.2);
-        env.gain.linearRampToValueAtTime(0, time + dur + 0.5);
+        env.gain.linearRampToValueAtTime(vol, time + 0.3); 
+        env.gain.linearRampToValueAtTime(vol, time + dur - 0.1);
+        env.gain.linearRampToValueAtTime(0, time + dur + 0.3);
 
         osc1.connect(filter);
         osc2.connect(filter);
         filter.connect(env).connect(dest);
         osc1.start(time);
         osc2.start(time);
-        osc1.stop(time + dur + 0.6);
-        osc2.stop(time + dur + 0.6);
+        osc1.stop(time + dur + 0.5);
+        osc2.stop(time + dur + 0.5);
         activeNodes.push(osc1, osc2, env);
     },
     
-    // Drums
     drum: (ctx: AudioContext, dest: AudioNode, type: 'kick'|'snare'|'hat'|'timpani', time: number) => {
         const osc = ctx.createOscillator();
         const env = ctx.createGain();
@@ -229,8 +221,8 @@ const Instruments = {
             const f = ctx.createBiquadFilter();
             f.type = 'highpass';
             f.frequency.value = 1000;
-            env.gain.setValueAtTime(0.5, time);
-            env.gain.exponentialRampToValueAtTime(0.001, time + 0.3);
+            env.gain.setValueAtTime(0.4, time);
+            env.gain.exponentialRampToValueAtTime(0.001, time + 0.25);
             noise.connect(f).connect(env).connect(dest);
             noise.start(time);
             return;
@@ -243,8 +235,8 @@ const Instruments = {
             noise.buffer = b;
             const f = ctx.createBiquadFilter();
             f.type = 'highpass';
-            f.frequency.value = 6000;
-            env.gain.setValueAtTime(0.2, time);
+            f.frequency.value = 8000;
+            env.gain.setValueAtTime(0.15, time);
             env.gain.exponentialRampToValueAtTime(0.001, time + 0.05);
             noise.connect(f).connect(env).connect(dest);
             noise.start(time);
@@ -252,9 +244,9 @@ const Instruments = {
         } else if (type === 'timpani') {
             osc.type = 'sine';
             osc.frequency.setValueAtTime(80, time);
-            osc.frequency.linearRampToValueAtTime(60, time + 0.1); // Pitch drop
-            env.gain.setValueAtTime(0.8, time);
-            env.gain.linearRampToValueAtTime(0, time + 1.0);
+            osc.frequency.linearRampToValueAtTime(60, time + 0.1); 
+            env.gain.setValueAtTime(0.6, time);
+            env.gain.linearRampToValueAtTime(0, time + 0.8);
             osc.connect(env).connect(dest);
         }
         osc.start(time);
@@ -263,290 +255,237 @@ const Instruments = {
     }
 }
 
-// --- SEQUENCER DATA (The "Score") ---
-
 interface TrackData {
     bpm: number;
-    loopStartBar: number; // Bar index to loop back to
+    loopStartBar: number; 
     sections: {
         name: string;
-        bars: number; // How many bars in this section
-        // Each array is 16 steps per bar * numBars
-        lead?: (number | null)[]; // Melody
-        harmony?: (number | null)[]; // Chords/Arps
-        bass?: (number | null)[]; // Bassline
-        drums?: (string | null)[]; // Kick/Snare pattern
+        bars: number; 
+        lead?: (number | null)[]; 
+        harmony?: (number | null)[]; 
+        bass?: (number | null)[]; 
+        drums?: (string | null)[]; 
     }[];
 }
 
-// --- COMPOSITIONS ---
+// --- GOLDEN SUN STYLE COMPOSITIONS ---
 
 const THEMES: Record<string, TrackData> = {
 
-    // === VERIDIAN: "Whispers of the Old World" ===
-    // 3/4 feel (12/16). E Dorian.
-    // Structure: Intro (2) -> A (4) -> B (4) -> A' (4) -> Bridge (4) -> Loop
+    // === VERIDIAN ===
+    // Style: "Kolima Forest" / "Imil"
+    // Sad, Flute lead, Harp arpeggios, distinct B section.
     veridian: {
-        bpm: 90,
+        bpm: 100,
         loopStartBar: 2,
         sections: [
             {
                 name: 'Intro', bars: 2,
-                harmony: seq(
-                    // Harp rolling Em7
-                    [64,N,67,71, 64,N,67,71, 64,N,67,71, 64,N,67,71],
-                    [62,N,66,69, 62,N,66,69, 62,N,66,69, 62,N,66,69]
-                ),
-                bass: seq(
-                    [40,N,N,N,N,N,N,N, 40,N,N,N,N,N,N,N],
-                    [38,N,N,N,N,N,N,N, 38,N,N,N,N,N,N,N]
-                )
+                harmony: seq([64,67,71,67, 64,67,71,67, 62,66,69,66, 62,66,69,66], [60,64,67,64, 60,64,67,64, 59,62,66,62, 59,62,66,62]),
+                bass: seq([40,N,N,N,N,N,N,N, 38,N,N,N,N,N,N,N], [36,N,N,N,N,N,N,N, 35,N,N,N,N,N,N,N])
             },
             {
                 name: 'Theme A', bars: 8,
                 lead: seq(
-                    // Melody (Flute)
-                    [76,N,N,79, 76,N,N,74, 71,N,N,N, N,N,N,N], // E... G E D B
-                    [69,N,N,71, 74,N,N,76, 74,N,71,N, 69,N,N,N], // A... B D E D B A
-                    [76,N,N,79, 81,N,N,79, 76,N,N,74, 71,N,N,N], // E... G A G E D B
-                    [67,N,N,69, 71,N,N,74, 76,N,N,N, N,N,N,N],   // G... A B D E...
-                    // Repeat var
-                    [76,N,N,79, 76,N,N,74, 71,N,N,N, N,N,N,N],
-                    [69,N,N,71, 74,N,N,76, 74,N,71,N, 69,N,N,N],
-                    [67,N,N,N, 69,N,N,N, 71,N,N,N, 74,N,N,N],
+                    [76,N,N,79, 76,N,74,N, 71,N,N,N, N,N,N,N], // Em
+                    [69,N,N,71, 74,N,76,N, 74,N,71,N, 69,N,N,N], // D
+                    [76,N,N,79, 81,N,79,N, 76,N,74,N, 71,N,N,N], // C
+                    [67,N,69,71, 72,N,74,N, 76,N,N,N, 79,N,N,N], // B7 -> E
+                    [76,N,N,79, 76,N,74,N, 71,N,N,N, N,N,N,N],
+                    [69,N,N,71, 74,N,76,N, 74,N,71,N, 69,N,N,N],
+                    [67,N,N,69, 71,N,74,N, 76,N,74,N, 71,N,N,N], 
                     [76,N,N,N, N,N,N,N, N,N,N,N, N,N,N,N]
                 ),
                 harmony: rep(seq(
-                    [64,N,67,71, 64,N,67,71, 64,N,67,71, 64,N,67,71],
-                    [62,N,66,69, 62,N,66,69, 62,N,66,69, 62,N,66,69],
-                    [60,N,64,67, 60,N,64,67, 60,N,64,67, 60,N,64,67],
-                    [59,N,62,66, 59,N,62,66, 59,N,62,66, 59,N,62,66]
-                ), 2),
+                    [64,N,67,N, 64,N,67,N, 62,N,66,N, 62,N,66,N],
+                    [60,N,64,N, 60,N,64,N, 59,N,62,N, 59,N,62,N]
+                ), 4),
                 bass: rep(seq(
-                    [40,N,N,N, 47,N,N,N, 40,N,N,N, 47,N,N,N],
-                    [38,N,N,N, 45,N,N,N, 38,N,N,N, 45,N,N,N],
-                    [36,N,N,N, 43,N,N,N, 36,N,N,N, 43,N,N,N],
-                    [35,N,N,N, 42,N,N,N, 35,N,N,N, 42,N,N,N]
-                ), 2)
+                    [40,N,40,N, 40,N,40,N, 38,N,38,N, 38,N,38,N],
+                    [36,N,36,N, 36,N,36,N, 35,N,35,N, 35,N,35,N]
+                ), 4)
             },
             {
-                name: 'Bridge', bars: 4,
-                harmony: seq(
-                    // Strings Swell
-                    [60,N,64,67, 72,N,67,64, 60,N,N,N, N,N,N,N], // C Maj
-                    [57,N,60,64, 69,N,64,60, 57,N,N,N, N,N,N,N], // Am
-                    [62,N,66,69, 74,N,69,66, 62,N,N,N, N,N,N,N], // D Maj
-                    [59,N,62,66, 71,N,66,62, 59,N,N,N, N,N,N,N]  // B7
+                name: 'Theme B (Key Change)', bars: 8,
+                lead: seq(
+                    [79,N,79,N, 79,N,77,N, 76,N,N,N, 74,N,N,N], // G Major feel
+                    [72,N,72,N, 72,N,74,N, 76,N,N,N, N,N,N,N],
+                    [79,N,79,N, 81,N,79,N, 76,N,77,N, 76,N,74,N],
+                    [72,N,74,N, 76,N,79,N, 74,N,N,N, N,N,N,N],
+                    // Climactic run
+                    [84,N,N,N, 83,N,N,N, 81,N,N,N, 79,N,N,N],
+                    [77,N,N,N, 76,N,N,N, 74,N,N,N, 72,N,N,N],
+                    [71,N,72,N, 74,N,76,N, 77,N,79,N, 81,N,83,N],
+                    [84,N,N,N, N,N,N,N, N,N,N,N, N,N,N,N]
                 ),
                 bass: seq(
-                    [48,N,N,N,N,N,N,N, 48,N,N,N,N,N,N,N],
-                    [45,N,N,N,N,N,N,N, 45,N,N,N,N,N,N,N],
-                    [50,N,N,N,N,N,N,N, 50,N,N,N,N,N,N,N],
-                    [47,N,N,N,N,N,N,N, 47,N,N,N,N,N,N,N]
+                    [43,N,43,N, 43,N,55,N, 42,N,42,N, 42,N,54,N],
+                    [41,N,41,N, 41,N,53,N, 40,N,40,N, 40,N,52,N],
+                    [43,N,43,N, 43,N,55,N, 42,N,42,N, 42,N,54,N],
+                    [41,N,41,N, 41,N,53,N, 40,N,40,N, 40,N,52,N],
+                    // Walkdown
+                    [48,N,48,N, 47,N,47,N, 45,N,45,N, 43,N,43,N],
+                    [41,N,41,N, 40,N,40,N, 38,N,38,N, 36,N,36,N],
+                    [35,35,35,35, 35,35,35,35, 35,35,35,35, 35,35,35,35], // Build
+                    [47,N,N,N, 47,N,N,N, 47,N,N,N, 47,N,N,N]
                 )
             }
         ]
     },
 
-    // === PANTHEON: "Glorious Ascent" ===
-    // Heroic March. G Major.
+    // === PANTHEON ===
+    // Style: "Isaac's Battle Theme"
+    // Fast, Trumpets, Driving Drums, Heroic.
     pantheon: {
-        bpm: 110,
+        bpm: 125,
         loopStartBar: 2,
         sections: [
             {
                 name: 'Intro', bars: 2,
                 drums: seq(
                     ['snare',N,'snare',N, 'snare',N,'snare',N, 'snare',N,'snare',N, 'snare',N,'snare',N],
-                    ['snare','snare','snare','snare', 'snare','snare','snare','snare', 'timpani',N,'timpani',N, 'kick',N,'kick',N]
+                    ['snare','snare','snare','snare', 'snare','snare','snare','snare', 'kick',N,'kick',N, 'kick',N,'kick',N]
                 ),
-                bass: seq(
-                    [43,N,N,N,N,N,N,N,N,N,N,N,N,N,N,N],
-                    [43,N,N,N,N,N,N,N, 55,N,55,N, 43,N,N,N]
-                )
+                bass: seq([43,N,N,N, 43,N,N,N, 43,N,N,N, 43,N,N,N], [43,N,N,N, 43,N,N,N, 55,55,55,55, 43,43,43,43])
             },
             {
                 name: 'Theme A (Fanfare)', bars: 8,
                 lead: seq(
-                    [67,N,N,67, 67,N,71,72, 74,N,N,N, 67,N,N,N], // G G G B C D... G...
-                    [76,N,74,72, 74,N,72,71, 72,N,N,N, 67,N,N,N], // E D C D C B C... G...
-                    [79,N,N,N, 74,N,N,N, 76,N,74,72, 71,N,N,N],   // High G... D... E D C B...
-                    [69,67,69,71, 72,71,72,74, 76,N,74,N, 79,N,N,N], // Run up
-                    // Repeat with variation
-                    [67,N,N,67, 67,N,71,72, 74,N,N,N, 67,N,N,N],
-                    [76,N,74,72, 74,N,72,71, 72,N,N,N, 67,N,N,N],
+                    [67,N,67,N, 67,71,72,74, 67,N,N,N, N,N,N,N], // G...
+                    [76,N,74,N, 72,N,71,N, 72,N,N,N, 67,N,N,N], 
+                    [64,N,66,N, 67,N,69,N, 71,N,72,N, 74,N,76,N], // Run up
+                    [79,N,N,N, 74,N,N,N, 67,N,N,N, N,N,N,N], // High G
+                    // Repeat
+                    [67,N,67,N, 67,71,72,74, 67,N,N,N, N,N,N,N],
+                    [76,N,74,N, 72,N,71,N, 72,N,N,N, 67,N,N,N],
                     [64,N,66,N, 67,N,69,N, 71,N,72,N, 74,N,76,N],
-                    [79,N,N,N, N,N,N,N, 79,N,N,N, 67,N,N,N]
+                    [79,N,N,N, 86,N,N,N, 83,N,N,N, 79,N,N,N] // Higher end
                 ),
                 bass: rep(seq(
-                    [43,N,43,N, 43,N,43,N, 43,N,43,N, 43,N,43,N],
-                    [48,N,48,N, 48,N,48,N, 43,N,43,N, 43,N,43,N],
-                    [43,N,43,N, 50,N,50,N, 48,N,48,N, 47,N,47,N],
-                    [45,N,45,N, 47,N,47,N, 50,N,50,N, 43,N,N,N]
+                    [43,N,43,N, 55,N,43,N, 43,N,43,N, 55,N,43,N], // Active G bass
+                    [48,N,48,N, 60,N,48,N, 48,N,48,N, 60,N,48,N], // C bass
+                    [45,N,45,N, 57,N,45,N, 47,N,47,N, 59,N,47,N], // Am -> Bm
+                    [48,N,48,N, 60,N,48,N, 50,N,50,N, 62,N,50,N]  // C -> D
                 ), 2),
                 drums: rep(seq(
-                    ['kick',N,'snare',N, 'kick',N,'snare',N, 'kick',N,'snare',N, 'kick',N,'snare',N],
-                    ['kick',N,'snare',N, 'kick',N,'snare',N, 'kick',N,'snare',N, 'kick',N,'snare',N],
-                    ['kick',N,'snare',N, 'kick',N,'snare',N, 'kick',N,'snare',N, 'kick',N,'snare',N],
-                    ['kick',N,'snare',N, 'kick',N,'snare',N, 'snare','snare','snare','snare', 'kick','snare','kick','snare']
-                ), 2)
+                    ['kick',N,'hat',N, 'snare',N,'hat',N, 'kick',N,'kick',N, 'snare',N,'hat',N]
+                ), 8)
             },
             {
-                name: 'Theme B (March)', bars: 4,
-                lead: seq(
-                    [60,N,N,N, 62,N,N,N, 64,N,N,N, 60,N,N,N],
-                    [59,N,N,N, 60,N,N,N, 62,N,N,N, 59,N,N,N],
-                    [57,N,59,N, 60,N,62,N, 64,N,65,N, 67,N,69,N],
-                    [72,N,N,N, 71,N,N,N, 72,N,N,N, N,N,N,N]
-                ),
+                name: 'Theme B (Tension)', bars: 4,
                 harmony: seq(
-                    [52,55,52,55, 52,55,52,55, 52,55,52,55, 52,55,52,55],
-                    [50,54,50,54, 50,54,50,54, 50,54,50,54, 50,54,50,54],
-                    [48,52,48,52, 48,52,48,52, 48,52,48,52, 48,52,48,52],
-                    [47,50,47,50, 47,50,47,50, 47,50,47,50, 47,50,47,50]
+                    [60,63,67,63, 60,63,67,63, 60,63,67,63, 60,63,67,63], // Eb (Mode mixture)
+                    [58,62,65,62, 58,62,65,62, 58,62,65,62, 58,62,65,62], // Bb
+                    [56,60,63,60, 56,60,63,60, 56,60,63,60, 56,60,63,60], // Ab
+                    [55,59,62,59, 55,59,62,59, 55,59,62,59, 55,59,62,59]  // G (Dominant)
                 ),
-                drums: rep(seq(
-                    ['timpani',N,N,N, 'timpani',N,N,N, 'snare',N,'snare',N, 'snare',N,'snare',N]
-                ), 4)
+                bass: seq(
+                    [39,N,39,N, 39,N,39,N, 39,N,39,N, 39,N,39,N],
+                    [34,N,34,N, 34,N,34,N, 34,N,34,N, 34,N,34,N],
+                    [32,N,32,N, 32,N,32,N, 32,N,32,N, 32,N,32,N],
+                    [31,31,31,31, 31,31,31,31, 43,N,N,N, 43,N,N,N]
+                ),
+                drums: rep(seq(['kick','kick','snare',N, 'kick','kick','snare',N]), 4)
             }
         ]
     },
 
-    // === AETHELGARD: "Engines of War" ===
-    // Industrial, C Minor. Driving.
+    // === AETHELGARD ===
+    // Style: Industrial/Battle
+    // C Minor. Heavy Syncopated Bass.
     aethelgard: {
-        bpm: 125,
+        bpm: 120,
         loopStartBar: 2,
         sections: [
             {
                 name: 'Intro', bars: 2,
                 bass: seq(
-                    [36,N,36,N, 36,N,36,N, 36,N,36,N, 39,38,36,N],
-                    [36,N,36,N, 36,N,36,N, 36,N,36,N, 43,41,39,N]
+                    [36,N,36,N, 36,36,N,36, N,36,N,36, 39,43,36,N],
+                    [36,N,36,N, 36,36,N,36, N,36,N,36, 39,43,36,N]
                 ),
-                drums: seq(
-                    ['kick',N,N,N, 'kick',N,N,N, 'kick',N,N,N, 'snare',N,'snare',N],
-                    ['kick',N,N,N, 'kick',N,N,N, 'kick',N,N,N, 'snare',N,'snare',N]
-                )
+                drums: rep(seq(['kick',N,N,N, 'kick',N,N,N, 'snare',N,N,N, 'kick',N,N,N]), 2)
             },
             {
-                name: 'Main Riff', bars: 8,
+                name: 'Riff A', bars: 4,
                 lead: seq(
-                    [N,N,N,N, 60,N,N,N, N,N,N,N, 63,N,62,N], // Stabs
-                    [N,N,N,N, 60,N,N,N, N,N,N,N, 58,N,55,N],
-                    [60,N,60,N, 67,N,N,N, 60,N,60,N, 65,N,N,N],
-                    [60,N,60,N, 63,N,N,N, 62,60,58,60, 62,N,N,N],
-                    [N,N,N,N, 60,N,N,N, N,N,N,N, 63,N,62,N],
-                    [N,N,N,N, 60,N,N,N, N,N,N,N, 58,N,55,N],
-                    [60,60,63,63, 65,65,67,67, 72,N,N,N, 70,N,N,N],
-                    [67,N,N,N, 65,N,N,N, 63,N,N,N, 62,N,N,N]
+                    [60,N,N,N, 63,N,62,N, 60,N,N,N, 58,N,55,N],
+                    [60,N,60,N, 67,N,60,N, 65,N,60,N, 63,N,62,N],
+                    [60,N,N,N, 63,N,62,N, 60,N,N,N, 72,N,70,N],
+                    [67,65,63,62, 63,62,60,58, 60,N,N,N, N,N,N,N]
                 ),
                 bass: rep(seq(
-                    [36,N,36,N, 36,N,36,N, 36,N,36,N, 39,N,38,N],
-                    [36,N,36,N, 36,N,36,N, 36,N,36,N, 34,N,31,N],
-                    [36,36,N,36, N,36,N,36, 36,36,N,36, N,36,N,36],
-                    [36,36,N,36, N,36,N,36, 38,38,N,38, 43,43,43,N]
-                ), 2),
-                drums: rep(seq(
-                    ['kick',N,'snare',N, 'kick',N,'snare',N, 'kick',N,'snare',N, 'kick','kick','snare',N],
-                    ['kick',N,'snare',N, 'kick',N,'snare',N, 'kick',N,'snare',N, 'snare','snare','snare','snare'],
-                    ['kick',N,'hat',N, 'kick',N,'hat',N, 'kick',N,'hat',N, 'kick',N,'hat',N],
-                    ['kick',N,'hat',N, 'kick',N,'hat',N, 'kick',N,'hat',N, 'kick','snare','kick','snare']
-                ), 2)
+                    [36,N,36,36, N,36,N,36, 36,N,36,36, 39,N,38,N]
+                ), 4),
+                drums: rep(seq(['kick',N,'hat',N, 'snare',N,'hat',N, 'kick',N,'kick',N, 'snare',N,'hat',N]), 4)
             },
             {
-                name: 'Breakdown', bars: 4,
+                name: 'Riff B', bars: 4,
                 harmony: seq(
-                    [48,N,51,N, 55,N,51,N, 48,N,51,N, 55,N,51,N], // Cm
-                    [46,N,50,N, 53,N,50,N, 46,N,50,N, 53,N,50,N], // Bb
-                    [44,N,48,N, 51,N,48,N, 44,N,48,N, 51,N,48,N], // Ab
-                    [43,N,46,N, 50,N,46,N, 43,N,46,N, 50,N,46,N]  // G
+                    [48,51,55,51, 48,51,55,51, 48,51,55,51, 48,51,55,51], // Cm
+                    [46,50,53,50, 46,50,53,50, 46,50,53,50, 46,50,53,50], // Bb
+                    [44,48,51,48, 44,48,51,48, 44,48,51,48, 44,48,51,48], // Ab
+                    [43,46,50,46, 43,46,50,46, 43,46,50,46, 43,46,50,46]  // G
                 ),
                 bass: seq(
-                    [36,N,N,N, N,N,N,N, N,N,N,N, N,N,N,N],
-                    [34,N,N,N, N,N,N,N, N,N,N,N, N,N,N,N],
-                    [32,N,N,N, N,N,N,N, N,N,N,N, N,N,N,N],
-                    [31,N,N,N, N,N,N,N, N,N,N,N, N,N,N,N]
-                )
+                    [36,36,36,36, 36,36,36,36, 36,36,36,36, 36,36,36,36],
+                    [34,34,34,34, 34,34,34,34, 34,34,34,34, 34,34,34,34],
+                    [32,32,32,32, 32,32,32,32, 32,32,32,32, 32,32,32,32],
+                    [31,31,31,31, 31,31,31,31, 31,31,31,31, 31,31,31,31]
+                ),
+                drums: rep(seq(['kick',N,'snare',N, 'kick',N,'snare',N]), 4)
             }
         ]
     },
 
-    // === CHRONOMACH: "Neon Grid" ===
-    // Cyberpunk Synthwave. F Minor.
+    // === CHRONOMACH ===
+    // Synthwave / Arps
     chronomach: {
         bpm: 135,
         loopStartBar: 0,
         sections: [
             {
-                name: 'Pattern A', bars: 4,
-                harmony: seq(
-                    [65,68,72,77, 65,68,72,77, 65,68,72,77, 65,68,72,77], // Fm
-                    [63,66,70,75, 63,66,70,75, 63,66,70,75, 63,66,70,75], // Eb
-                    [61,65,68,73, 61,65,68,73, 61,65,68,73, 61,65,68,73], // Db
-                    [60,63,67,72, 60,63,67,72, 60,63,67,72, 60,63,67,72]  // C
-                ),
-                bass: seq(
-                    [41,N,N,N, 41,N,N,N, 41,N,N,N, 41,N,N,N],
-                    [39,N,N,N, 39,N,N,N, 39,N,N,N, 39,N,N,N],
-                    [37,N,N,N, 37,N,N,N, 37,N,N,N, 37,N,N,N],
-                    [36,N,N,N, 36,N,N,N, 36,N,N,N, 36,N,N,N]
-                ),
-                drums: rep(seq(
-                    ['kick',N,'hat',N, 'snare',N,'hat',N, 'kick',N,'hat',N, 'snare',N,'hat',N]
-                ), 4)
-            },
-            {
-                name: 'Pattern B (Lead)', bars: 8,
+                name: 'Theme', bars: 8,
+                harmony: rep(seq(
+                    [65,68,72,68, 65,68,72,68, 65,68,72,68, 65,68,72,68], // Fm
+                    [63,66,70,66, 63,66,70,66, 63,66,70,66, 63,66,70,66], // Eb
+                    [61,65,68,65, 61,65,68,65, 61,65,68,65, 61,65,68,65], // Db
+                    [60,63,67,63, 60,63,67,63, 60,63,67,63, 60,63,67,63]  // C
+                ), 2),
                 lead: seq(
                     [77,N,N,N, 72,N,N,N, 68,N,N,N, 65,N,N,N],
                     [75,N,N,N, 70,N,N,N, 66,N,N,N, 63,N,N,N],
                     [73,N,N,N, 68,N,N,N, 65,N,N,N, 61,N,N,N],
                     [72,N,N,N, 67,N,N,N, 63,N,N,N, 60,N,N,N],
-                    // High part
-                    [77,77,N,77, 80,80,N,80, 72,72,N,72, N,N,N,N],
-                    [75,75,N,75, 79,79,N,79, 70,70,N,70, N,N,N,N],
-                    [73,N,72,N, 70,N,68,N, 65,N,68,N, 70,N,72,N],
-                    [72,N,N,N, N,N,N,N, N,N,N,N, N,N,N,N]
+                    [77,N,72,N, 77,N,80,N, 72,N,68,N, 72,N,77,N],
+                    [75,N,70,N, 75,N,79,N, 70,N,66,N, 70,N,75,N],
+                    [73,N,68,N, 73,N,77,N, 68,N,65,N, 68,N,73,N],
+                    [72,N,67,N, 72,N,76,N, 67,N,63,N, 67,N,72,N]
                 ),
-                harmony: rep(seq(
-                    [65,N,N,N, N,N,N,N, 65,N,N,N, N,N,N,N],
-                    [63,N,N,N, N,N,N,N, 63,N,N,N, N,N,N,N],
-                    [61,N,N,N, N,N,N,N, 61,N,N,N, N,N,N,N],
-                    [60,N,N,N, N,N,N,N, 60,N,N,N, N,N,N,N]
-                ), 2),
                 bass: rep(seq(
                     [41,41,41,41, 41,41,41,41, 41,41,41,41, 41,41,41,41],
                     [39,39,39,39, 39,39,39,39, 39,39,39,39, 39,39,39,39],
                     [37,37,37,37, 37,37,37,37, 37,37,37,37, 37,37,37,37],
                     [36,36,36,36, 36,36,36,36, 36,36,36,36, 36,36,36,36]
                 ), 2),
-                 drums: rep(seq(
-                    ['kick',N,'hat',N, 'snare',N,'hat',N, 'kick',N,'hat',N, 'snare',N,'hat',N]
-                ), 8)
+                drums: rep(seq(['kick',N,'hat',N, 'snare',N,'hat',N]), 8)
             }
         ]
     },
 
-    // === CELESTIAL: "Sacred Silence" ===
-    // Slow. C Lydian.
     celestial: {
-        bpm: 55,
+        bpm: 50,
         loopStartBar: 0,
         sections: [{
-            name: 'Hymn',
-            bars: 8,
+            name: 'Hymn', bars: 8,
             harmony: seq(
-                // C -> D -> Bm -> C
-                [60,N,N,N, 64,N,N,N, 67,N,N,N, 72,N,N,N],
-                [62,N,N,N, 66,N,N,N, 69,N,N,N, 74,N,N,N],
-                [59,N,N,N, 62,N,N,N, 66,N,N,N, 71,N,N,N],
-                [60,N,N,N, 64,N,N,N, 67,N,N,N, 72,N,N,N],
-                // Am -> Em -> F -> G
-                [57,N,N,N, 60,N,N,N, 64,N,N,N, 69,N,N,N],
-                [52,N,N,N, 55,N,N,N, 59,N,N,N, 64,N,N,N],
-                [53,N,N,N, 57,N,N,N, 60,N,N,N, 65,N,N,N],
-                [55,N,N,N, 59,N,N,N, 62,N,N,N, 67,N,N,N]
+                [60,N,64,N, 67,N,72,N, 60,N,64,N, 67,N,72,N],
+                [62,N,66,N, 69,N,74,N, 62,N,66,N, 69,N,74,N],
+                [59,N,62,N, 66,N,71,N, 59,N,62,N, 66,N,71,N],
+                [60,N,64,N, 67,N,72,N, 60,N,64,N, 67,N,72,N],
+                [57,N,60,N, 64,N,69,N, 57,N,60,N, 64,N,69,N],
+                [55,N,59,N, 62,N,67,N, 55,N,59,N, 62,N,67,N],
+                [53,N,57,N, 60,N,65,N, 53,N,57,N, 60,N,65,N],
+                [55,N,59,N, 62,N,67,N, 55,N,59,N, 62,N,67,N]
             ),
             lead: seq(
                 [72,N,N,N, N,N,N,N, 76,N,N,N, 79,N,N,N],
@@ -554,59 +493,40 @@ const THEMES: Record<string, TrackData> = {
                 [71,N,N,N, N,N,N,N, 74,N,N,N, N,N,N,N],
                 [72,N,N,N, N,N,N,N, 67,N,N,N, N,N,N,N],
                 [69,N,N,N, N,N,N,N, 72,N,N,N, 76,N,N,N],
-                [71,N,N,N, N,N,N,N, 67,N,N,N, N,N,N,N],
+                [67,N,N,N, N,N,N,N, 62,N,N,N, N,N,N,N],
                 [65,N,N,N, 67,N,N,N, 69,N,N,N, 71,N,N,N],
                 [72,N,N,N, 74,N,N,N, 76,N,N,N, 79,N,N,N]
             ),
-            bass: seq(
-                [36,N,N,N,N,N,N,N,N,N,N,N,N,N,N,N],
-                [38,N,N,N,N,N,N,N,N,N,N,N,N,N,N,N],
-                [35,N,N,N,N,N,N,N,N,N,N,N,N,N,N,N],
-                [36,N,N,N,N,N,N,N,N,N,N,N,N,N,N,N],
-                [33,N,N,N,N,N,N,N,N,N,N,N,N,N,N,N],
-                [28,N,N,N,N,N,N,N,N,N,N,N,N,N,N,N],
-                [29,N,N,N,N,N,N,N,N,N,N,N,N,N,N,N],
-                [31,N,N,N,N,N,N,N,N,N,N,N,N,N,N,N]
-            )
+            bass: rep(seq([36,N,N,N, N,N,N,N, 36,N,N,N, N,N,N,N]), 8)
         }]
     },
     
-    // === WEAVERS: "Threads of Fate" ===
-    // Whole Tone & Irregular.
     weavers: {
-        bpm: 80,
+        bpm: 70,
         loopStartBar: 0,
         sections: [{
-            name: 'Loop',
-            bars: 8,
+            name: 'Loop', bars: 8,
             lead: seq(
-                [64,N,N,N, 66,N,N,N, 68,N,N,N, 70,N,N,N], // Whole tone
-                [72,N,N,N, 70,N,N,N, 76,N,N,N, N,N,N,N],
                 [64,N,66,N, 68,N,70,N, 72,N,76,N, 80,N,N,N],
-                [N,N,N,N, N,N,N,N, 60,N,N,N, 56,N,N,N],
+                [N,N,N,N, 60,N,N,N, 56,N,N,N, N,N,N,N],
                 [64,66,68,70, 72,N,N,N, 64,66,68,70, 72,N,N,N],
                 [60,62,64,66, 68,N,N,N, 56,58,60,62, 64,N,N,N],
                 [52,N,56,N, 60,N,64,N, 68,N,72,N, 76,N,N,N],
-                [80,N,N,N, 76,N,N,N, 72,N,N,N, 68,N,N,N]
+                [80,N,N,N, 76,N,N,N, 72,N,N,N, 68,N,N,N],
+                [64,N,N,N, 66,N,N,N, 68,N,N,N, 70,N,N,N],
+                [72,N,N,N, 70,N,N,N, 76,N,N,N, N,N,N,N]
             ),
-            harmony: seq(
-                [N,N,68,N, N,N,72,N, N,N,76,N, N,N,80,N],
-                [N,N,68,N, N,N,72,N, N,N,76,N, N,N,80,N],
-                [60,N,N,N, 64,N,N,N, 68,N,N,N, 72,N,N,N],
-                [52,N,N,N, 56,N,N,N, 60,N,N,N, 64,N,N,N],
-                [N,N,N,N, N,N,N,N, N,N,N,N, N,N,N,N],
-                [N,N,N,N, N,N,N,N, N,N,N,N, N,N,N,N],
-                [60,N,N,N, 60,N,N,N, 60,N,N,N, 60,N,N,N],
-                [56,N,N,N, 56,N,N,N, 56,N,N,N, 56,N,N,N]
-            )
+            harmony: rep(seq(
+                [60,N,64,N, 68,N,72,N, 60,N,64,N, 68,N,72,N],
+                [56,N,60,N, 64,N,68,N, 56,N,60,N, 64,N,68,N]
+            ), 4)
         }]
     }
 }
 
-// Map generic themes to factions or simple loops
 THEMES['menu'] = THEMES['celestial']; 
-THEMES['battle'] = { ...THEMES['aethelgard'], bpm: 140 }; 
-THEMES['victory'] = { ...THEMES['pantheon'], bpm: 90 }; 
+THEMES['battle'] = { ...THEMES['aethelgard'], bpm: 145 }; 
+THEMES['victory'] = { ...THEMES['pantheon'], bpm: 100 }; 
 THEMES['defeat'] = { ...THEMES['veridian'], bpm: 60 }; 
 
 // --- ENGINE CORE ---
@@ -618,17 +538,15 @@ const initAudio = () => {
         compressor = audioCtx.createDynamicsCompressor();
         reverbNode = audioCtx.createConvolver();
         
-        reverbNode.buffer = createImpulseResponse(2.0, 3.0);
+        reverbNode.buffer = createImpulseResponse(2.5, 3.5); 
         
         const reverbGain = audioCtx.createGain();
-        reverbGain.gain.value = 0.35; 
+        reverbGain.gain.value = 0.4; 
         
         masterGain.gain.value = isMutedGlobally ? 0 : globalVolume;
         
-        // Routing: Inst -> [Master + Reverb] -> Master -> Compressor -> Out
         masterGain.connect(compressor);
         compressor.connect(audioCtx.destination);
-        
         reverbNode.connect(reverbGain);
         reverbGain.connect(masterGain);
     }
@@ -638,12 +556,10 @@ const initAudio = () => {
 const playNote = (inst: string, note: number | null | string, time: number, duration: number) => {
     if (!audioCtx || !masterGain || !reverbNode || note === null) return;
     
-    // Destinations
     const dry = masterGain; 
     const wet = reverbNode; 
 
     if (typeof note === 'string') {
-        // Drum
         Instruments.drum(audioCtx, dry, note as any, time);
         return;
     }
@@ -651,21 +567,17 @@ const playNote = (inst: string, note: number | null | string, time: number, dura
     if (typeof note === 'number') {
         switch (inst) {
             case 'lead': 
-                // Context dependent: Veridian uses Flute, Pantheon uses Brass
                 if (currentTrackName === 'veridian') Instruments.flute(audioCtx, wet, note, time, duration);
                 else if (currentTrackName === 'pantheon') Instruments.brass(audioCtx, wet, note, time, duration);
-                else if (currentTrackName === 'aethelgard') Instruments.brass(audioCtx, dry, note, time, duration * 0.5); // Stabs
-                else if (currentTrackName === 'celestial') Instruments.flute(audioCtx, wet, note, time, duration);
-                else if (currentTrackName === 'weavers') Instruments.flute(audioCtx, wet, note, time, duration);
-                else if (currentTrackName === 'chronomach') Instruments.harp(audioCtx, dry, note, time, duration); // Synth lead
-                else Instruments.harp(audioCtx, dry, note, time, duration);
+                else if (currentTrackName === 'aethelgard') Instruments.brass(audioCtx, dry, note, time, duration * 0.8);
+                else if (currentTrackName === 'chronomach') Instruments.harp(audioCtx, dry, note, time, duration * 0.5);
+                else Instruments.flute(audioCtx, wet, note, time, duration);
                 break;
             case 'harmony':
                 if (currentTrackName === 'veridian') Instruments.harp(audioCtx, dry, note, time, duration);
-                else if (currentTrackName === 'celestial') Instruments.strings(audioCtx, wet, note, time, duration * 4);
-                else if (currentTrackName === 'chronomach') Instruments.harp(audioCtx, dry, note, time, duration * 0.5);
+                else if (currentTrackName === 'pantheon') Instruments.brass(audioCtx, wet, note, time, duration, 0.15); // Stabs
                 else if (currentTrackName === 'aethelgard') Instruments.strings(audioCtx, wet, note, time, duration * 2);
-                else Instruments.strings(audioCtx, wet, note, time, duration);
+                else Instruments.harp(audioCtx, dry, note, time, duration);
                 break;
             case 'bass':
                 Instruments.bass(audioCtx, dry, note, time, duration);
@@ -684,35 +596,28 @@ const scheduler = () => {
     const secondsPer16th = secondsPerBeat * 0.25;
     const lookahead = 0.1;
 
+    // FIX: Calculate total bars properly for loop check
+    const totalSongBars = theme.sections.reduce((acc, s) => acc + s.bars, 0);
+
     while (nextNoteTime < audioCtx.currentTime + lookahead) {
-        // 1. Locate current section and bar
-        // We flatten the sections into a linear timeline for simplicity in playback
-        let totalBars = 0;
+        
+        // Loop Logic - Reset if we exceed total bars
+        if (measureCount >= totalSongBars) {
+            measureCount = theme.loopStartBar;
+        }
+
+        // 1. Locate current section
+        let barCursor = 0;
         let activeSection = theme.sections[0];
         let sectionStartBar = 0;
 
         for (const s of theme.sections) {
-            if (measureCount < totalBars + s.bars) {
+            if (measureCount < barCursor + s.bars) {
                 activeSection = s;
-                sectionStartBar = totalBars;
+                sectionStartBar = barCursor;
                 break;
             }
-            totalBars += s.bars;
-        }
-
-        // Loop Logic
-        if (measureCount >= totalBars) {
-            measureCount = theme.loopStartBar;
-            // Recalculate active section after loop reset
-            totalBars = 0;
-            for (const s of theme.sections) {
-                 if (measureCount < totalBars + s.bars) {
-                    activeSection = s;
-                    sectionStartBar = totalBars;
-                    break;
-                }
-                totalBars += s.bars;
-            }
+            barCursor += s.bars;
         }
 
         // 2. Calculate indices
@@ -720,9 +625,8 @@ const scheduler = () => {
         const noteIndex = (barInSection * 16) + current16thNote;
 
         // 3. Play Notes
-        // Added Safety checks for array bounds
         if (activeSection.lead && activeSection.lead[noteIndex] !== undefined) 
-            playNote('lead', activeSection.lead[noteIndex], nextNoteTime, secondsPer16th * 2); // Longer sustain
+            playNote('lead', activeSection.lead[noteIndex], nextNoteTime, secondsPer16th * 2); 
         
         if (activeSection.harmony && activeSection.harmony[noteIndex] !== undefined) 
             playNote('harmony', activeSection.harmony[noteIndex], nextNoteTime, secondsPer16th);
@@ -781,7 +685,116 @@ export const toggleMute = (): boolean => {
     initAudio();
     isMutedGlobally = !isMutedGlobally;
     if (masterGain && audioCtx) {
-        masterGain.gain.setTargetAtTime(isMutedGlobally ? 0 : globalVolume, audioCtx.currentTime, 0.1);
+        masterGain.gain.setTargetAtTime(isMutedGlobally ? 0 : globalVolume, audioCtx.currentTime, 0.08);
     }
     return isMutedGlobally;
+};
+
+export const setMasterVolume = (volume: number): void => {
+    globalVolume = Math.max(0, Math.min(1, volume));
+    if (masterGain && audioCtx && !isMutedGlobally) {
+        masterGain.gain.setTargetAtTime(globalVolume, audioCtx.currentTime, 0.05);
+    }
+};
+
+export const getMasterVolume = (): number => globalVolume;
+
+export type SfxType =
+    | 'click'
+    | 'confirm'
+    | 'directive'
+    | 'lore'
+    | 'alert'
+    | 'victory'
+    | 'defeat'
+    | 'rollTick'
+    | 'triumph'
+    | 'pyrrhic'
+    | 'reversal'
+    | 'sectorOp'
+    | 'relic';
+
+export const playSfx = (type: SfxType): void => {
+    if (isMutedGlobally) return;
+    try {
+        initAudio();
+        if (!audioCtx || !masterGain) return;
+        const now = audioCtx.currentTime;
+        const jitter = 1 + (Math.random() * 0.1 - 0.05);
+
+        const tone = (freq: number, endFreq: number, dur: number, wave: OscillatorType, vol: number, offset = 0) => {
+            if (!audioCtx || !masterGain) return;
+            const osc = audioCtx.createOscillator();
+            const env = audioCtx.createGain();
+            osc.type = wave;
+            osc.frequency.setValueAtTime(freq * jitter, now + offset);
+            osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq * jitter), now + offset + dur);
+            env.gain.setValueAtTime(0.0001, now + offset);
+            env.gain.linearRampToValueAtTime(vol, now + offset + 0.012);
+            env.gain.exponentialRampToValueAtTime(0.0001, now + offset + dur);
+            osc.connect(env).connect(masterGain);
+            osc.start(now + offset);
+            osc.stop(now + offset + dur + 0.02);
+        };
+
+        switch (type) {
+            case 'click':
+                tone(520, 390, 0.07, 'triangle', 0.16);
+                break;
+            case 'rollTick':
+                tone(680, 520, 0.04, 'square', 0.1);
+                break;
+            case 'confirm':
+                tone(440, 660, 0.12, 'triangle', 0.2);
+                tone(660, 880, 0.14, 'sine', 0.16, 0.06);
+                break;
+            case 'triumph':
+                tone(523, 523, 0.14, 'triangle', 0.24, 0);
+                tone(659, 659, 0.16, 'triangle', 0.24, 0.07);
+                tone(784, 1046, 0.34, 'sawtooth', 0.18, 0.14);
+                tone(1046, 1318, 0.38, 'sine', 0.2, 0.18);
+                break;
+            case 'pyrrhic':
+                tone(440, 415, 0.18, 'triangle', 0.2, 0);
+                tone(311, 293, 0.26, 'sawtooth', 0.14, 0.1);
+                break;
+            case 'reversal':
+                tone(180, 62, 0.32, 'sawtooth', 0.3, 0);
+                tone(145, 55, 0.38, 'triangle', 0.26, 0.06);
+                tone(240, 110, 0.24, 'square', 0.12, 0.12);
+                break;
+            case 'sectorOp':
+                tone(392, 587, 0.14, 'triangle', 0.18, 0);
+                tone(587, 784, 0.18, 'sine', 0.15, 0.08);
+                break;
+            case 'relic':
+                tone(330, 494, 0.2, 'sine', 0.2, 0);
+                tone(494, 740, 0.26, 'triangle', 0.22, 0.1);
+                tone(740, 988, 0.36, 'sine', 0.2, 0.2);
+                break;
+            case 'directive':
+                tone(220, 440, 0.22, 'sawtooth', 0.18);
+                tone(554, 880, 0.28, 'triangle', 0.22, 0.08);
+                break;
+            case 'lore':
+                tone(587, 880, 0.24, 'sine', 0.18);
+                tone(880, 1174, 0.3, 'triangle', 0.14, 0.1);
+                break;
+            case 'alert':
+                tone(260, 180, 0.22, 'sawtooth', 0.22);
+                tone(220, 140, 0.25, 'sawtooth', 0.2, 0.16);
+                break;
+            case 'victory':
+                tone(523, 523, 0.18, 'triangle', 0.22, 0);
+                tone(659, 659, 0.18, 'triangle', 0.22, 0.12);
+                tone(784, 1046, 0.45, 'triangle', 0.26, 0.24);
+                break;
+            case 'defeat':
+                tone(349, 261, 0.35, 'sawtooth', 0.18, 0);
+                tone(261, 174, 0.55, 'triangle', 0.2, 0.22);
+                break;
+        }
+    } catch {
+        // Audio context blocked prior to gesture; safe to ignore
+    }
 };

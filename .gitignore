@@ -1,7 +1,3 @@
-# Env
-.env
-.env.local
-
 # Logs
 logs
 *.log
@@ -26,3 +22,12 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Fabriqué par AI Studio, inutile au jeu
+.aistudio/artifacts
+dev-dist

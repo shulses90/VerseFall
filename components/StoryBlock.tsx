@@ -1,47 +1,106 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState } from 'react';
 
 interface StoryBlockProps {
+  turnId: number;
+  advisorName: string;
+  advisorTitle: string;
+  advisorQuote: string;
   text: string;
+  skipLabel: string;
+  instant?: boolean;
   onComplete?: () => void;
 }
 
-const StoryBlock: React.FC<StoryBlockProps> = ({ text, onComplete }) => {
-  const [displayedText, setDisplayedText] = useState('');
-  const indexRef = useRef(0);
-  // Faster typing speed for better pacing
-  const speed = 20; 
+const StoryBlock: React.FC<StoryBlockProps> = ({
+  turnId,
+  advisorName,
+  advisorTitle,
+  advisorQuote,
+  text,
+  skipLabel,
+  instant = false,
+  onComplete,
+}) => {
+  const [visibleChars, setVisibleChars] = useState<number>(
+    instant ? text.length : 0
+  );
 
   useEffect(() => {
-    // Only reset if text changes significantly or at init
-    if (indexRef.current === 0) {
-        setDisplayedText('');
+    if (instant) {
+      setVisibleChars(text.length);
+      onComplete?.();
+      return;
     }
-    
-    const intervalId = setInterval(() => {
-      if (indexRef.current < text.length) {
-        setDisplayedText((prev) => prev + text.charAt(indexRef.current));
-        indexRef.current++;
+
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) {
+      setVisibleChars(text.length);
+      onComplete?.();
+      return;
+    }
+
+    setVisibleChars(0);
+    let cursor = 0;
+    const stepSize = 6; // Brisk editorial reveal (~360 chars/sec)
+    const interval = window.setInterval(() => {
+      cursor += stepSize;
+      if (cursor >= text.length) {
+        setVisibleChars(text.length);
+        window.clearInterval(interval);
+        onComplete?.();
       } else {
-        clearInterval(intervalId);
-        if (onComplete) onComplete();
+        setVisibleChars(cursor);
       }
-    }, speed);
+    }, 16);
 
-    return () => clearInterval(intervalId);
-  }, [text, onComplete]);
+    return () => window.clearInterval(interval);
+  }, [turnId, text, instant, onComplete]);
 
-  const isTyping = indexRef.current < text.length;
-  
+  const isTyping = visibleChars < text.length;
+
+  const handleSkip = () => {
+    setVisibleChars(text.length);
+    onComplete?.();
+  };
+
   return (
-    <div className="bg-black/50 border-2 border-amber-600/50 p-4 mb-6 animate-fade-in-up shadow-[0_0_15px_rgba(217,119,6,0.1)]">
-      <p className="text-gray-300 leading-relaxed whitespace-pre-wrap text-xl min-h-[2rem]">
-        {displayedText}
-        {/* Show cursor while typing or if this is the active block awaiting completion */}
-        {(isTyping || onComplete) && (
-             <span className="inline-block w-2 h-5 ml-1 bg-amber-500 animate-blink align-middle"></span>
+    <article className="bg-obsidian-900 border border-brass-400/20 p-4 sm:p-5 animate-panel-in">
+      {/* Advisor Dispatch Attribution */}
+      {advisorQuote && (
+        <div className="pb-3 mb-3 border-b border-slate-800/80">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <p className="text-xs font-mono text-brass-300">
+              {advisorName}
+              <span className="mx-2 text-slate-600" aria-hidden="true">·</span>
+              <span className="text-slate-400">{advisorTitle}</span>
+            </p>
+            {isTyping && (
+              <button
+                type="button"
+                onClick={handleSkip}
+                className="text-xs font-mono text-slate-400 hover:text-brass-300 underline underline-offset-4 transition-colors"
+              >
+                {skipLabel}
+              </button>
+            )}
+          </div>
+          <p className="text-sm italic text-brass-200/95 mt-1.5 leading-relaxed">
+            « {advisorQuote} »
+          </p>
+        </div>
+      )}
+
+      {/* Main Narrative Body Prose (editorial 65-75ch readability) */}
+      <p className="text-slate-200 text-[15px] sm:text-base leading-[1.7] max-w-[72ch] whitespace-pre-wrap">
+        {text.slice(0, visibleChars)}
+        {isTyping && (
+          <span
+            className="inline-block w-1.5 h-4 ml-1 bg-brass-400 align-middle"
+            aria-hidden="true"
+          />
         )}
       </p>
-    </div>
+    </article>
   );
 };
 
