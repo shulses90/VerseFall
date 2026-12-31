@@ -24,10 +24,10 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
     language === 'fr'
       ? isInstallable
         ? 'Installer l\'App'
-        : 'App Android / PWA'
+        : 'Installer'
       : isInstallable
         ? 'Install App'
-        : 'Install PWA';
+        : 'Install';
 
   const handleClick = async () => {
     if (isInstallable) {
@@ -45,7 +45,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
         data-testid="pwa-install-btn"
         className={
           variant === 'full'
-            ? 'w-full inline-flex items-center justify-center gap-2 py-2.5 min-h-[44px] bg-obsidian-850 hover:bg-obsidian-800 border border-brass-400/45 text-brass-200 text-sm font-medium transition-colors'
+            ? 'w-full inline-flex items-center justify-center gap-2 py-2.5 min-h-[44px] om-plate-night border border-brass-400/45 text-brass-200 text-sm font-medium transition-colors'
             : 'inline-flex items-center gap-2 px-3.5 h-10 bg-obsidian-900/90 hover:bg-obsidian-850 border border-brass-400/45 text-brass-200 text-xs font-mono transition-colors whitespace-nowrap'
         }
       >
@@ -66,7 +66,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
           onClick={() => setShowGuide(false)}
         >
           <div
-            className="w-full max-w-md bg-obsidian-900 border border-brass-400/45 p-6 animate-panel-in text-left"
+            className="w-full max-w-md om-win bg-obsidian-900 border border-brass-400/45 p-6 animate-panel-in text-left"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3">
@@ -125,7 +125,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
             <button
               type="button"
               onClick={() => setShowGuide(false)}
-              className="mt-5 w-full py-2.5 min-h-[42px] bg-brass-400 hover:bg-brass-300 text-obsidian-950 font-semibold text-xs tracking-wide transition-colors"
+              className="mt-5 w-full py-2.5 min-h-[42px] om-plate text-obsidian-950 font-semibold text-xs tracking-wide transition-colors"
             >
               {language === 'fr' ? 'Compris' : 'Got it'}
             </button>

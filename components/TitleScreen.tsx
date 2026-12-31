@@ -3,7 +3,7 @@ import { Volume2, VolumeX } from 'lucide-react';
 import { ChronicleRecord, Language } from '../types';
 import { TITLE_KEY_ART_URL } from '../lib/factions';
 import { translations } from '../translations';
-import { VersefallEmblem } from './FactionCrest';
+import VersefallLogo from './VersefallLogo';
 import PWAInstallButton from './PWAInstallButton';
 
 interface TitleScreenProps {
@@ -98,17 +98,7 @@ const TitleScreen: React.FC<TitleScreenProps> = ({
       {/* Main Focal Lockup anchored in left negative-space third */}
       <main className="relative z-10 w-full max-w-[1380px] mx-auto px-6 md:px-12 py-12 my-auto">
         <div className="max-w-xl animate-panel-in">
-          <div className="flex items-center gap-4 mb-5">
-            <VersefallEmblem className="w-14 h-14 shrink-0" />
-            <div>
-              <h1 className="font-display text-5xl sm:text-6xl md:text-7xl font-bold tracking-wider text-slate-100 leading-none headline-balance">
-                {t.title}
-              </h1>
-              <p className="font-display text-base sm:text-lg text-brass-300 tracking-[0.18em] mt-2">
-                {t.subtitle}
-              </p>
-            </div>
-          </div>
+          <VersefallLogo title={t.title} subtitle={t.subtitle} />
 
           <p className="text-slate-300 text-base sm:text-lg leading-relaxed max-w-lg mt-6">
             {t.tagline}
@@ -120,7 +110,7 @@ const TitleScreen: React.FC<TitleScreenProps> = ({
               type="button"
               data-start="true"
               onClick={onStartNew}
-              className="px-7 py-3.5 min-h-[48px] bg-brass-400 hover:bg-brass-300 text-obsidian-950 font-semibold text-sm tracking-wide transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brass-200 whitespace-nowrap"
+              className="px-7 py-3.5 min-h-[48px] om-plate text-obsidian-950 font-semibold text-sm tracking-wide transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brass-200 whitespace-nowrap"
             >
               {t.startCampaign}
             </button>
@@ -129,7 +119,7 @@ const TitleScreen: React.FC<TitleScreenProps> = ({
               <button
                 type="button"
                 onClick={onResumeSaved}
-                className="px-6 py-3.5 min-h-[48px] bg-obsidian-900/90 hover:bg-obsidian-800 border border-brass-400/45 text-brass-200 font-medium text-sm tracking-wide transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brass-200 whitespace-nowrap"
+                className="px-6 py-3.5 min-h-[48px] om-plate-night border border-brass-400/45 text-brass-200 font-medium text-sm tracking-wide transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brass-200 whitespace-nowrap"
               >
                 {t.resumeCampaign}
               </button>
@@ -149,9 +139,10 @@ const TitleScreen: React.FC<TitleScreenProps> = ({
 
       {/* Flat borderless control hint in bottom safe margin */}
       <div className="relative z-10 w-full max-w-[1380px] mx-auto px-6 md:px-12 pb-6">
-        <p className="text-xs font-mono text-slate-400/90 tracking-wide">
+        <p className="hidden md:block text-xs font-mono text-slate-400/90 tracking-wide">
           {t.controlHint}
         </p>
+        <p className="text-xs text-slate-400/90 mt-1">{t.imageCredit}</p>
       </div>
     </div>
   );

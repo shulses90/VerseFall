@@ -1,9 +1,5 @@
-import {
-  CampaignSnapshot,
-  FactionId,
-  Language,
-  StoryApiResponse,
-} from '../types';
+import { ApproachType, CampaignSnapshot, FactionId, Language, StoryApiResponse } from '../types';
+import { SCENE_VARIANTS } from './offlineScenes';
 import { FACTIONS, FACTION_LIST } from './factions';
 import { countAlliedFactions } from './gameEngine';
 
@@ -17,6 +13,42 @@ const pick = (text: LocalizedText, lang: Language) => text[lang];
 const getPartnerFaction = (playerId: FactionId, offset: number): FactionId => {
   const others = FACTION_LIST.filter((id) => id !== playerId);
   return others[offset % others.length];
+};
+
+/** Tour où se pose le choix ultime. */
+const FINAL_CHOICE_TURN = 8;
+
+export type PlayerIntent = 'investigate' | 'unite' | 'dominate' | 'yield' | 'none';
+
+const INTENT_BY_APPROACH: Record<ApproachType, PlayerIntent> = {
+  espionage: 'investigate',
+  arcane: 'investigate',
+  diplomacy: 'unite',
+  assault: 'dominate',
+};
+
+/** Mots-clés, pour les ordres écrits librement par le joueur : aucun bouton ne leur correspond. */
+const INTENT_KEYWORDS: Array<[PlayerIntent, string[]]> = [
+  ['unite', ['alli', 'émiss', 'envoy', 'partag', 'share', 'coalition', 'traité', 'unir', 'unite', 'conseil', 'council', 'paix', 'peace']],
+  ['dominate', ['écras', 'purg', 'crush', 'bombard', 'extermin', 'anéant', 'annihil', 'seul', 'alone', 'force', 'attaqu', 'attack']],
+  ['investigate', ['enquêt', 'infiltr', 'analy', 'investigat', 'decode', 'écoute', 'listen', 'dialogue', 'traqu', 'trace', 'cherch', 'search', 'absolu']],
+];
+
+/**
+ * Ce que le joueur a voulu faire. Un bouton porte son intention : on la lit, on ne la devine plus dans ses mots.
+ * (Avant le 31/12/2026, trois boutons différents des tours 5 à 7 avaient le même effet en français.)
+ */
+export const readIntent = (campaign: CampaignSnapshot, choiceText: string | null): PlayerIntent => {
+  if (!choiceText) return 'none';
+  const lastTurn = campaign.turns[campaign.turns.length - 1];
+  const index = lastTurn ? lastTurn.choices.findIndex((choice) => choice.text === choiceText) : -1;
+  if (index >= 0) {
+    // Choix ultime : accepter la Perfection Silencieuse n'est pas une enquête, c'est un renoncement.
+    if (campaign.turnNumber >= FINAL_CHOICE_TURN && index === 1) return 'yield';
+    return INTENT_BY_APPROACH[lastTurn.choices[index].approach];
+  }
+  const lower = choiceText.toLowerCase();
+  return INTENT_KEYWORDS.find(([, words]) => words.some((word) => lower.includes(word)))?.[0] ?? 'none';
 };
 
 export const generateOfflineTurn = (
@@ -51,7 +83,29 @@ export const generateOfflineTurn = (
       intensity: rollOutcome === 'failure' ? 'high' : res.intensity,
     };
   };
-  return withRollFlavor(buildBaseOfflineTurn(campaign, choiceText, language));
+  const base = buildBaseOfflineTurn(campaign, choiceText, language);
+  return withRollFlavor(applySceneVariant(base, campaign.turnNumber + 1, language));
+};
+
+/** Pose la scène écrite pour ce tour, s'il y en a une. Les effets du choix précédent ne changent pas. */
+const applySceneVariant = (
+  res: StoryApiResponse,
+  turn: number,
+  language: Language
+): StoryApiResponse => {
+  const variant = SCENE_VARIANTS[turn];
+  if (!variant || res.ending) return res;
+  return {
+    ...res,
+    locationName: pick(variant.location, language),
+    advisorQuote: pick(variant.quote, language),
+    scene: pick(variant.scene, language),
+    choices: variant.choices.map((choice) => ({
+      text: pick(choice.text, language),
+      approach: choice.approach,
+      riskHint: pick(choice.riskHint, language),
+    })),
+  };
 };
 
 const buildBaseOfflineTurn = (
@@ -68,42 +122,16 @@ const buildBaseOfflineTurn = (
   const advisorName = faction.advisor.name;
   const advisorTitle = pick(faction.advisor.title, language);
 
-  // Classify player's intent from choice text
-  const lower = (choiceText ?? '').toLowerCase();
-  const isInvestigative =
-    lower.includes('enquêt') ||
-    lower.includes('infiltr') ||
-    lower.includes('analy') ||
-    lower.includes('investigat') ||
-    lower.includes('decode') ||
-    lower.includes('écoute') ||
-    lower.includes('listen') ||
-    lower.includes('dialogue') ||
-    lower.includes('absolu');
-  const isDiplomatic =
-    lower.includes('alli') ||
-    lower.includes('émiss') ||
-    lower.includes('envoy') ||
-    lower.includes('partag') ||
-    lower.includes('share') ||
-    lower.includes('coalition') ||
-    lower.includes('traité') ||
-    lower.includes('unite');
-  const isBrutal =
-    lower.includes('écras') ||
-    lower.includes('purg') ||
-    lower.includes('crush') ||
-    lower.includes('bombard') ||
-    lower.includes('extermin') ||
-    lower.includes('seul') ||
-    lower.includes('alone') ||
-    lower.includes('force');
+  const intent = readIntent(campaign, choiceText);
+  const isInvestigative = intent === 'investigate';
+  const isDiplomatic = intent === 'unite';
+  const isBrutal = intent === 'dominate';
 
   // Opening Crisis (Turn 1)
   if (turn === 1 || choiceText === null) {
     return {
       locationName: pick(
-        { fr: 'Citadelle de Commandement — Frontière du Vide', en: 'Command Citadel — Void Frontier' },
+        { fr: 'Citadelle de Commandement · Frontière du Vide', en: 'Command Citadel · Void Frontier' },
         language
       ),
       advisorName,
@@ -190,11 +218,11 @@ const buildBaseOfflineTurn = (
         scene: pick(
           {
             fr: isInvestigative
-              ? `Votre enquête porte ses fruits : les symboles gravés par les cultistes ne sont pas chaotiques, mais d'une perfection mathématique glaciale. En remontant le flux qui ranime les morts, vos analystes découvrent une faille singulière où résonne la voix grave de L'Absolu. La force cosmique de la Mort n'attaque pas les vivants — elle est enchaînée dans une cage de cristal blanc, et son énergie siphonnée déborde en vagues nécrotiques à travers le multivers.`
-              : `Votre décision stabilise temporairement la frontière, mais laisse une impression inquiétante : chaque fois que vos troupes repoussent les revenants, des éclats de cristal blanc se forment dans le vide spatial, figés et silencieux. Un message crypté traverse soudain vos consoles — une présence ancienne se présentant comme L'Absolu implore une audience secrète avant que le geôlier démoniaque ne referme sa prison.`,
+              ? `Votre enquête porte ses fruits : les symboles gravés par les cultistes ne sont pas chaotiques, mais d'une perfection mathématique glaciale. En remontant le flux qui ranime les morts, vos analystes découvrent une faille singulière où résonne la voix grave de L'Absolu. La force cosmique de la Mort n'attaque pas les vivants, elle est enchaînée dans une cage de cristal blanc, et son énergie siphonnée déborde en vagues nécrotiques à travers le multivers.`
+              : `Votre décision stabilise temporairement la frontière, mais laisse une impression inquiétante : chaque fois que vos troupes repoussent les revenants, des éclats de cristal blanc se forment dans le vide spatial, figés et silencieux. Un message crypté traverse soudain vos consoles, une présence ancienne se présentant comme L'Absolu implore une audience secrète avant que le geôlier démoniaque ne referme sa prison.`,
             en: isInvestigative
-              ? `Your investigation pays off: the glyphs etched by the cultists are not chaotic, but coldly mathematical. Tracing the current animating the dead, your analysts uncover a singular rift echoing with the solemn voice of L'Absolu. Death is not attacking the living — it has been shackled inside a cage of white crystal, its siphoned essence overflowing as necrotic tides across the verses.`
-              : `Your command steadies the frontier for now, yet leaves an unsettling aftermath: wherever your forces repel the revenants, shards of pale white crystal congeal in the void, motionless and mute. Suddenly an encrypted pulse cuts across your bridge — an ancient presence naming itself L'Absolu begs for a covert parley before its demonic jailer seals the vault.`,
+              ? `Your investigation pays off: the glyphs etched by the cultists are not chaotic, but coldly mathematical. Tracing the current animating the dead, your analysts uncover a singular rift echoing with the solemn voice of L'Absolu. Death is not attacking the living, it has been shackled inside a cage of white crystal, its siphoned essence overflowing as necrotic tides across the verses.`
+              : `Your command steadies the frontier for now, yet leaves an unsettling aftermath: wherever your forces repel the revenants, shards of pale white crystal congeal in the void, motionless and mute. Suddenly an encrypted pulse cuts across your bridge, an ancient presence naming itself L'Absolu begs for a covert parley before its demonic jailer seals the vault.`,
           },
           language
         ),
@@ -253,7 +281,7 @@ const buildBaseOfflineTurn = (
     // Turns 3-4: Freeing L'Absolu & The Demonic Jailer
     return {
       locationName: pick(
-        { fr: 'Geôle de Verre — Abysse de l\'Absolu', en: 'The Glass Vault — Abyss of L\'Absolu' },
+        { fr: 'Geôle de Verre · Abysse de l\'Absolu', en: 'The Glass Vault · Abyss of L\'Absolu' },
         language
       ),
       advisorName,
@@ -267,8 +295,8 @@ const buildBaseOfflineTurn = (
       ),
       scene: pick(
         {
-          fr: `Au cœur d'un secteur figé hors du temps, votre escadre découvre la prison de L'Absolu : un astrolabe titanesque scellé par un Démon colossal, Malakor le Chaîneur. À mesure que le combat s'engage, un détail stupéfiant éclate : le Démon ne sert pas le chaos librement, il est lui-même entravé par des filaments de lumière dorée. L'Absolu vous avertit que briser la prison déclenchera la fureur de ceux qui tirent les ficelles — les architectes invisibles du Grand Silence.`,
-          en: `Deep within a sector frozen outside time, your strike wing uncovers L'Absolu's prison: a titanic astrolabe guarded by a colossal Demon, Malakor the Chain-Binder. As blades and beams collide, a staggering detail emerges: the Demon does not serve chaos freely — golden filaments of rigid light bind its own limbs. L'Absolu warns that shattering the vault will provoke the hidden architects of the Great Silence.`,
+          fr: `Au cœur d'un secteur figé hors du temps, votre escadre découvre la prison de L'Absolu : un astrolabe titanesque scellé par un Démon colossal, Malakor le Chaîneur. À mesure que le combat s'engage, un détail stupéfiant éclate : le Démon ne sert pas le chaos librement, il est lui-même entravé par des filaments de lumière dorée. L'Absolu vous avertit que briser la prison déclenchera la fureur de ceux qui tirent les ficelles, les architectes invisibles du Grand Silence.`,
+          en: `Deep within a sector frozen outside time, your strike wing uncovers L'Absolu's prison: a titanic astrolabe guarded by a colossal Demon, Malakor the Chain-Binder. As blades and beams collide, a staggering detail emerges: the Demon does not serve chaos freely, golden filaments of rigid light bind its own limbs. L'Absolu warns that shattering the vault will provoke the hidden architects of the Great Silence.`,
         },
         language
       ),
@@ -328,7 +356,7 @@ const buildBaseOfflineTurn = (
   if (turn <= 7) {
     return {
       locationName: pick(
-        { fr: 'Corridor de la Déchirure — Front Multiversel', en: 'Tear Corridor — Multiversal Front' },
+        { fr: 'Corridor de la Déchirure · Front Multiversel', en: 'Tear Corridor · Multiversal Front' },
         language
       ),
       advisorName,
@@ -342,8 +370,8 @@ const buildBaseOfflineTurn = (
       ),
       scene: pick(
         {
-          fr: `La libération partielle de L'Absolu a provoqué un cataclysme : le ciel des six secteurs s'ouvre sur une invasion démoniaque sans précédent. Pourtant, vos capteurs révèlent une vérité terrifiante : des cathédrales blanches apparaissent aux abords des batailles, offrant aux mondes désespérés un bouclier de cristal qui fige tout — vivants, morts et pensées. Les Célestes manipulaient les Démons depuis le premier jour pour pousser le multivers à supplier pour la Perfection Silencieuse.`,
-          en: `L'Absolu's stirring has unleashed a cataclysm: skies across all six sectors tear open into an unprecedented demonic tide. Yet your sensors expose a chilling truth: white marble cathedrals materialize along the battle lines, offering desperate worlds a crystalline shield that freezes everything — living, dead, and thought alike. The Célestes orchestrated the Demonic invasion from day one to make the multiverse beg for Silent Perfection.`,
+          fr: `La libération partielle de L'Absolu a provoqué un cataclysme : le ciel des six secteurs s'ouvre sur une invasion démoniaque sans précédent. Pourtant, vos capteurs révèlent une vérité terrifiante : des cathédrales blanches apparaissent aux abords des batailles, offrant aux mondes désespérés un bouclier de cristal qui fige tout, vivants, morts et pensées. Les Célestes manipulaient les Démons depuis le premier jour pour pousser le multivers à supplier pour la Perfection Silencieuse.`,
+          en: `L'Absolu's stirring has unleashed a cataclysm: skies across all six sectors tear open into an unprecedented demonic tide. Yet your sensors expose a chilling truth: white marble cathedrals materialize along the battle lines, offering desperate worlds a crystalline shield that freezes everything, living, dead, and thought alike. The Célestes orchestrated the Demonic invasion from day one to make the multiverse beg for Silent Perfection.`,
         },
         language
       ),
@@ -403,10 +431,10 @@ const buildBaseOfflineTurn = (
   }
 
   // Act 4: The Final War & Ending Resolution (Turns 8-9+)
-  if (turn === 8) {
+  if (turn === FINAL_CHOICE_TURN) {
     return {
       locationName: pick(
-        { fr: 'Sanctuaire de l\'Ange Parfait — Cœur du Silence', en: 'Sanctum of the Perfect Angel — Heart of Silence' },
+        { fr: 'Sanctuaire de l\'Ange Parfait · Cœur du Silence', en: 'Sanctum of the Perfect Angel · Heart of Silence' },
         language
       ),
       advisorName,
@@ -421,7 +449,7 @@ const buildBaseOfflineTurn = (
       scene: pick(
         {
           fr: `Au centre de la déchirure brille la flèche d'albâtre du Premier Céleste, l'Ange Parfait qui enchaîna L'Absolu. Sa voix résonne sans colère dans vos esprits : las de son devoir éternel, il envie le libre arbitre des mortels tout en le jugeant trop cruel pour survivre. Ses Échos du Silence se déploient en formation géométrique absolue. Derrière vous, l'état de vos alliances et la clarté de votre vision décideront si le multivers s'éveille, se fige dans le cristal ou plie sous un nouveau tyran.`,
-          en: `At the heart of the rift gleams the alabaster spire of the First Céleste — the Perfect Angel who chained L'Absolu. His voice resonates without anger: weary of eternal duty, he resents mortal free will while believing a motionless crystal cosmos is the only mercy left. His Echoes of Silence deploy in flawless geometric formation. Behind you, your alliances and hard-won truth will decide whether the multiverse awakens, freezes into glass, or kneels beneath a new tyrant.`,
+          en: `At the heart of the rift gleams the alabaster spire of the First Céleste, the Perfect Angel who chained L'Absolu. His voice resonates without anger: weary of eternal duty, he resents mortal free will while believing a motionless crystal cosmos is the only mercy left. His Echoes of Silence deploy in flawless geometric formation. Behind you, your alliances and hard-won truth will decide whether the multiverse awakens, freezes into glass, or kneels beneath a new tyrant.`,
         },
         language
       ),
@@ -502,7 +530,7 @@ const buildBaseOfflineTurn = (
 
   if (wantsTyranny) {
     return {
-      locationName: pick({ fr: 'Trône d\'Obsidienne — Hégémonie Absolue', en: 'Obsidian Throne — Absolute Hegemony' }, language),
+      locationName: pick({ fr: 'Trône d\'Obsidienne · Hégémonie Absolue', en: 'Obsidian Throne · Absolute Hegemony' }, language),
       advisorName,
       advisorTitle,
       advisorQuote: pick(
@@ -527,7 +555,7 @@ const buildBaseOfflineTurn = (
   }
 
   return {
-    locationName: pick({ fr: 'Le Jardin de Cristal — Perfection Silencieuse', en: 'The Crystal Garden — Silent Perfection' }, language),
+    locationName: pick({ fr: 'Le Jardin de Cristal · Perfection Silencieuse', en: 'The Crystal Garden · Silent Perfection' }, language),
     advisorName,
     advisorTitle,
     advisorQuote: pick(
@@ -536,8 +564,8 @@ const buildBaseOfflineTurn = (
     ),
     scene: pick(
       {
-        fr: `Par lassitude ou faute d'avoir uni les peuples à temps, le voile d'albâtre des Célestes recouvre les six secteurs. Les guerres s'éteignent en un instant, les étoiles suspendent leur course, et chaque cité devient une sculpture d'une beauté glaciale. L'ordre est absolu, la souffrance n'existe plus — mais nul ne choisira plus jamais demain. Le Grand Silence a triomphé.`,
-        en: `Through exhaustion or a fractured alliance, the Célestes' alabaster veil settles over all six sectors. Every war halts mid-breath, stars suspend in immaculate symmetry, and every citadel turns into frozen glass. Order is absolute and suffering is gone — yet no soul will ever choose tomorrow again. The Great Silence has triumphed.`,
+        fr: `Par lassitude ou faute d'avoir uni les peuples à temps, le voile d'albâtre des Célestes recouvre les six secteurs. Les guerres s'éteignent en un instant, les étoiles suspendent leur course, et chaque cité devient une sculpture d'une beauté glaciale. L'ordre est absolu, la souffrance n'existe plus, mais nul ne choisira plus jamais demain. Le Grand Silence a triomphé.`,
+        en: `Through exhaustion or a fractured alliance, the Célestes' alabaster veil settles over all six sectors. Every war halts mid-breath, stars suspend in immaculate symmetry, and every citadel turns into frozen glass. Order is absolute and suffering is gone, yet no soul will ever choose tomorrow again. The Great Silence has triumphed.`,
       },
       language
     ),

@@ -1,6 +1,8 @@
-# Versefall: War of the Absolutes
+# VerseFall : la Guerre des Absolus
 
-Bienvenue dans **Versefall**, une aventure narrative stratégique textuelle propulsée par les technologies de pointe de **Google** (Gemini pour l'histoire), et jouable sans connexion grâce à une campagne écrite d'avance.
+**Jouer : https://shulses90.github.io/VerseFall/** (gratuit, sans compte, au téléphone comme à l'ordinateur)
+
+Une aventure de texte et de stratégie : une campagne écrite d'avance, en français et en anglais, qui se joue même sans connexion. Un mode facultatif fait écrire l'histoire par Gemini. Les images ont été créées avec une IA.
 
 Dans ce jeu, vous incarnez le dirigeant d'une des grandes factions du multivers, luttant pour la survie face à une menace cosmique grandissante : les Célestes et leur "Perfection Silencieuse". Vos choix détermineront non seulement le destin de votre peuple, mais aussi la nature même de la réalité.
 
@@ -57,7 +59,9 @@ npm install
 npm run dev
 ```
 
-Ouvrez ensuite `http://localhost:3000` et choisissez **Chronique Hors-Ligne** : la campagne se joue sans clé.
+Version publique, sans IA ni serveur : `npm run build:public` (dossier `dist-public`). Essais : `npm test`.
+
+Pour jouer en local, ouvrez `http://localhost:3000` et choisissez **Chronique Hors-Ligne** : la campagne se joue sans clé.
 
 ## 🔑 Jouer avec Gemini (facultatif)
 

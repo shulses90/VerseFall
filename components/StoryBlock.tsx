@@ -64,7 +64,7 @@ const StoryBlock: React.FC<StoryBlockProps> = ({
   };
 
   return (
-    <article className="bg-obsidian-900 border border-brass-400/20 p-4 sm:p-5 animate-panel-in">
+    <article className="om-win bg-obsidian-900 border border-brass-400/20 p-4 sm:p-5 animate-panel-in">
       {/* Advisor Dispatch Attribution */}
       {advisorQuote && (
         <div className="pb-3 mb-3 border-b border-slate-800/80">
@@ -84,14 +84,14 @@ const StoryBlock: React.FC<StoryBlockProps> = ({
               </button>
             )}
           </div>
-          <p className="text-sm italic text-brass-200/95 mt-1.5 leading-relaxed">
-            « {advisorQuote} »
+          <p className="font-prose text-[15px] italic text-brass-200/95 mt-1.5 leading-relaxed">
+            «&nbsp;{advisorQuote}&nbsp;»
           </p>
         </div>
       )}
 
       {/* Main Narrative Body Prose (editorial 65-75ch readability) */}
-      <p className="text-slate-200 text-[15px] sm:text-base leading-[1.7] max-w-[72ch] whitespace-pre-wrap">
+      <p className="font-prose text-slate-200 text-[15px] sm:text-base leading-[1.7] max-w-[72ch] whitespace-pre-wrap">
         {text.slice(0, visibleChars)}
         {isTyping && (
           <span

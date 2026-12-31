@@ -42,7 +42,7 @@ const GameEndScreen: React.FC<GameEndScreenProps> = ({
       className="fixed inset-0 bg-obsidian-950/90 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
     >
       <div
-        className={`w-full max-w-2xl bg-obsidian-900 border ${borderTone} p-6 sm:p-8 animate-panel-in my-auto`}
+        className={`w-full max-w-2xl om-win bg-obsidian-900 border ${borderTone} p-6 sm:p-8 animate-panel-in my-auto`}
       >
         <div className="flex items-center gap-3.5">
           <FactionCrest factionId={summary.factionId} className="w-10 h-10 shrink-0" />
@@ -100,7 +100,7 @@ const GameEndScreen: React.FC<GameEndScreenProps> = ({
           <button
             type="button"
             onClick={onReturnTitle}
-            className="px-5 py-3 min-h-[44px] bg-obsidian-850 hover:bg-obsidian-800 border border-slate-700 text-slate-200 text-sm transition-colors whitespace-nowrap"
+            className="px-5 py-3 min-h-[44px] om-plate-night border border-slate-700 text-slate-200 text-sm transition-colors whitespace-nowrap"
           >
             {t.endScreen.returnTitle}
           </button>
@@ -108,7 +108,7 @@ const GameEndScreen: React.FC<GameEndScreenProps> = ({
             type="button"
             data-start="true"
             onClick={onPlayAgain}
-            className="px-6 py-3 min-h-[44px] bg-brass-400 hover:bg-brass-300 text-obsidian-950 font-semibold text-sm transition-colors whitespace-nowrap"
+            className="px-6 py-3 min-h-[44px] om-plate text-obsidian-950 font-semibold text-sm transition-colors whitespace-nowrap"
           >
             {t.endScreen.playAgain}
           </button>

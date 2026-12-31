@@ -47,7 +47,7 @@ const ChoiceButton: React.FC<ChoiceButtonProps> = ({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`group w-full text-left bg-obsidian-900 hover:bg-obsidian-850 disabled:opacity-50 disabled:cursor-not-allowed border px-4 py-3.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brass-300 ${
+      className={`om-choice group w-full text-left bg-obsidian-900 hover:bg-obsidian-850 disabled:opacity-50 disabled:cursor-not-allowed border px-4 py-3.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brass-300 ${
         surgeBoosted
           ? 'border-brass-400/65 hover:border-brass-300'
           : 'border-slate-800 hover:border-brass-400/60'

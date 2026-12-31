@@ -1,4 +1,5 @@
 import { CampaignSnapshot, ChronicleRecord } from '../types';
+import { PUBLIC_BUILD } from '../lib/build';
 
 const ACTIVE_CAMPAIGN_KEY = 'versefall_active_campaign_v2';
 const CHRONICLES_KEY = 'versefall_chronicles_v2';
@@ -21,6 +22,7 @@ export const loadActiveCampaign = (): CampaignSnapshot | null => {
     }
     return {
       ...(parsed as CampaignSnapshot),
+      mode: PUBLIC_BUILD ? 'offline' : (parsed as CampaignSnapshot).mode,
       momentum: typeof parsed.momentum === 'number' ? parsed.momentum : 0,
       bestStreak: typeof parsed.bestStreak === 'number' ? parsed.bestStreak : 0,
       gambitTokens: typeof parsed.gambitTokens === 'number' ? parsed.gambitTokens : 1,

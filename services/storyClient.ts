@@ -5,6 +5,7 @@ import {
 } from '../types';
 import { FACTIONS } from '../lib/factions';
 import { translations } from '../translations';
+import { PUBLIC_BUILD } from '../lib/build';
 
 export interface StoryApiError extends Error {
   code?: string;
@@ -68,6 +69,7 @@ export async function checkServerHealth(): Promise<{
   ok: boolean;
   geminiConfigured: boolean;
 }> {
+  if (PUBLIC_BUILD) return { ok: true, geminiConfigured: false };
   try {
     const res = await fetch('/api/health');
     if (!res.ok) return { ok: false, geminiConfigured: false };

@@ -1,4 +1,5 @@
 import { FactionId, ResourceDelta, ResourceState, VisualMood } from '../types';
+import { assetUrl } from './build';
 
 export interface FactionConfig {
   id: FactionId;
@@ -30,16 +31,16 @@ export interface FactionConfig {
 }
 
 export const TITLE_KEY_ART_URL =
-  '/images/title_versefall_keyart_1798389608534.jpg';
+  assetUrl('images/title_versefall_keyart_1798389608534.webp');
 
 export const MOOD_IMAGE_MAP: Record<VisualMood, string> = {
-  citadel: '/images/faction_aethelgard_citadel_1798389608245.jpg',
-  sanctuary: '/images/faction_veridian_sanctuary_1798389609503.jpg',
-  spire: '/images/faction_chronomach_spire_1798389610044.jpg',
-  cathedral: '/images/faction_celestial_cathedral_1798389611426.jpg',
-  nexus: '/images/faction_weavers_loom_1798400314874.jpg',
-  olympus: '/images/faction_pantheon_throne_1798400316465.jpg',
-  eclipse: '/images/title_versefall_keyart_1798389608534.jpg',
+  citadel: assetUrl('images/faction_aethelgard_citadel_1798389608245.webp'),
+  sanctuary: assetUrl('images/faction_veridian_sanctuary_1798389609503.webp'),
+  spire: assetUrl('images/faction_chronomach_spire_1798389610044.webp'),
+  cathedral: assetUrl('images/faction_celestial_cathedral_1798389611426.webp'),
+  nexus: assetUrl('images/faction_weavers_loom_1798400314874.webp'),
+  olympus: assetUrl('images/faction_pantheon_throne_1798400316465.webp'),
+  eclipse: assetUrl('images/title_versefall_keyart_1798389608534.webp'),
 };
 
 export const FACTION_LIST: FactionId[] = [

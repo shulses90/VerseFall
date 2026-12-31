@@ -259,50 +259,21 @@ export const FactionCrest: React.FC<FactionCrestProps> = ({
   }
 };
 
-export const VersefallEmblem: React.FC<{ className?: string }> = ({
-  className = 'w-14 h-14',
-}) => {
-  const uid = useId().replace(/:/g, '');
-  return (
-    <svg viewBox="0 0 64 64" className={className} fill="none" aria-hidden="true">
-      <defs>
-        <linearGradient id={`vf-gold-${uid}`} x1="6" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#F5E4B8" />
-          <stop offset="48%" stopColor="#E5A93C" />
-          <stop offset="100%" stopColor="#8C5911" />
-        </linearGradient>
-        <radialGradient id={`vf-corona-${uid}`} cx="50%" cy="50%" r="50%">
-          <stop offset="60%" stopColor="#090B10" />
-          <stop offset="84%" stopColor="#E5A93C" />
-          <stop offset="100%" stopColor="#F5E4B8" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-      <circle cx="32" cy="32" r="29" stroke={`url(#vf-gold-${uid})`} strokeOpacity="0.4" strokeWidth="1.3" />
-      <circle
-        cx="32"
-        cy="32"
-        r="23"
-        stroke={`url(#vf-gold-${uid})`}
-        strokeOpacity="0.82"
-        strokeWidth="1.6"
-        strokeDasharray="6 3.5"
-      />
-      <path
-        d="M32 4L38 25.5L60 32L38 38.5L32 60L26 38.5L4 32L26 25.5L32 4Z"
-        fill="#10141D"
-        stroke={`url(#vf-gold-${uid})`}
-        strokeWidth="2"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M14 14L26 26M50 14L38 26M50 50L38 38M14 50L26 38"
-        stroke={`url(#vf-gold-${uid})`}
-        strokeOpacity="0.72"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-      />
-      <circle cx="32" cy="32" r="12" fill={`url(#vf-corona-${uid})`} />
-      <circle cx="32" cy="32" r="8.2" fill="#090B10" stroke="#F5E4B8" strokeWidth="1.8" />
-    </svg>
-  );
-};
+/** Étoile du titre d'Only Men, reprise telle quelle : les deux jeux partagent le même univers. */
+export const VersefallEmblem: React.FC<{ className?: string }> = ({ className = 'w-14 h-14' }) => (
+  <svg viewBox="0 0 48 48" className={className} aria-hidden="true">
+    <path
+      d="M24 7 L28 16 L43 13 L33 23 L41 30 L28 28 L24 41 L20 28 L7 30 L15 23 L5 13 L20 16 Z"
+      fill="#ebc060"
+      stroke="#3d2608"
+      strokeWidth="1.6"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M24 11 L26.8 18.5 L35.5 17 L29.5 23 L34 27 L26.5 25.8 L24 34.5 L21.5 25.8 L14 27 L18.5 23 L12.5 17 L21.2 18.5 Z"
+      fill="#fff0b4"
+    />
+    <polygon points="24,15 29.5,23 24,31 18.5,23" fill="#b47eff" stroke="#2c1252" strokeWidth="1.4" strokeLinejoin="round" />
+    <polygon points="24,17.5 27,23 24,28.5 21,23" fill="#ebd8ff" />
+  </svg>
+);

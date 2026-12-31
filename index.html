@@ -3,62 +3,24 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#090B10" />
+    <meta name="theme-color" content="#0a0c14" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="Versefall" />
-    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <title>Remix Versefall: War of the Absolutes</title>
+    <meta name="apple-mobile-web-app-title" content="VerseFall" />
+    <link rel="icon" type="image/svg+xml" href="%BASE_URL%icon.svg" />
+    <link rel="apple-touch-icon" href="%BASE_URL%apple-touch-icon.png" />
+    <title>VerseFall : la Guerre des Absolus</title>
     <meta
       name="description"
-      content="A dynamic, AI-powered strategic text adventure. Choose a faction, forge alliances, and fight the encroaching silence of The Absolute in a multiverse of conflicting ideologies."
+      content="Un jeu d'histoire et de stratégie : choisissez l'un des six peuples, tranchez à chaque tour, et tenez tête au Silence."
     />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Remix Versefall: War of the Absolutes" />
+    <meta property="og:title" content="VerseFall : la Guerre des Absolus" />
     <meta
       property="og:description"
-      content="A dynamic, AI-powered strategic text adventure. Choose a faction, forge alliances, and fight the encroaching silence of The Absolute in a multiverse of conflicting ideologies."
+      content="Un jeu d'histoire et de stratégie : choisissez l'un des six peuples, tranchez à chaque tour, et tenez tête au Silence."
     />
-
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
-
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-      tailwind.config = {
-        theme: {
-          extend: {
-            fontFamily: {
-              display: ['"Cinzel"', 'Georgia', 'serif'],
-              sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
-              mono: ['"JetBrains Mono"', 'monospace'],
-            },
-            colors: {
-              obsidian: {
-                950: '#090B10',
-                900: '#10141D',
-                850: '#151A26',
-                800: '#1C2333',
-              },
-              brass: {
-                200: '#F5E4B8',
-                300: '#ECCB82',
-                400: '#E5A93C',
-                500: '#C98A22',
-                600: '#9A6514',
-              },
-            },
-          },
-        },
-      };
-    </script>
-    <link rel="stylesheet" href="/index.css" />
   </head>
   <body class="bg-obsidian-950 text-slate-200 font-sans antialiased selection:bg-brass-500/30 selection:text-brass-200">
     <div id="root"></div>

@@ -179,7 +179,7 @@ const HudBar: React.FC<HudBarProps> = ({
               onToggleMapDrawer();
             }}
             aria-label={t.hud.map}
-            className="lg:hidden inline-flex items-center gap-1.5 px-3 min-h-[40px] bg-obsidian-850 hover:bg-obsidian-800 border border-slate-700/80 text-xs font-medium text-slate-200 transition-colors whitespace-nowrap"
+            className="lg:hidden inline-flex items-center gap-1.5 px-3 min-h-[40px] om-plate-night border border-slate-700/80 text-xs font-medium text-slate-200 transition-colors whitespace-nowrap"
           >
             <Compass className="w-4 h-4 text-brass-400" aria-hidden="true" />
             <span>{t.hud.map}</span>
@@ -192,7 +192,7 @@ const HudBar: React.FC<HudBarProps> = ({
               onOpenCodex();
             }}
             aria-label={`${t.hud.codex} (${unlockedLoreCount}/${totalLoreCount})`}
-            className="inline-flex items-center gap-1.5 px-3 min-h-[40px] bg-obsidian-850 hover:bg-obsidian-800 border border-slate-700/80 hover:border-brass-400/50 text-xs font-medium text-slate-200 transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3 min-h-[40px] om-plate-night border border-slate-700/80 hover:border-brass-400/50 text-xs font-medium text-slate-200 transition-colors whitespace-nowrap"
           >
             <BookOpen className="w-4 h-4 text-brass-400" aria-hidden="true" />
             <span className="hidden sm:inline">{t.hud.codex}</span>
@@ -208,7 +208,7 @@ const HudBar: React.FC<HudBarProps> = ({
               onToggleMute();
             }}
             aria-label={isMuted ? t.hud.unmute : t.hud.mute}
-            className="inline-flex items-center justify-center w-10 h-10 bg-obsidian-850 hover:bg-obsidian-800 border border-slate-700/80 hover:border-brass-400/50 text-slate-200 transition-colors"
+            className="inline-flex items-center justify-center w-10 h-10 om-plate-night border border-slate-700/80 hover:border-brass-400/50 text-slate-200 transition-colors"
           >
             {isMuted ? (
               <VolumeX className="w-4 h-4 text-rose-400" aria-hidden="true" />
@@ -224,7 +224,7 @@ const HudBar: React.FC<HudBarProps> = ({
               onOpenPause();
             }}
             aria-label={t.hud.pause}
-            className="inline-flex items-center justify-center w-10 h-10 bg-obsidian-850 hover:bg-obsidian-800 border border-slate-700/80 hover:border-brass-400/50 text-slate-200 transition-colors"
+            className="inline-flex items-center justify-center w-10 h-10 om-plate-night border border-slate-700/80 hover:border-brass-400/50 text-slate-200 transition-colors"
           >
             <Pause className="w-4 h-4 text-slate-200" aria-hidden="true" />
           </button>

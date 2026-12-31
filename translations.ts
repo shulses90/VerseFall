@@ -8,6 +8,7 @@ interface TranslationDict {
   startCampaign: string;
   resumeCampaign: string;
   controlHint: string;
+  imageCredit: string;
   chroniclesCompleted: string;
   selectFactionTitle: string;
   selectFactionSubtitle: string;
@@ -136,13 +137,14 @@ interface TranslationDict {
 
 export const translations: Record<Language, TranslationDict> = {
   fr: {
-    title: 'Versefall',
+    title: 'VerseFall',
     subtitle: 'La Guerre des Absolus',
     tagline:
       'Commandez l\'une des six puissances du multivers, démêlez le complot du Grand Silence et choisissez le destin du libre arbitre.',
     startCampaign: 'Nouvelle Campagne',
     resumeCampaign: 'Reprendre la Chronique',
     controlHint: 'Entrée Démarrer · 1-3 Décisions · S Surcharge · G Carte · C Codex · Échap Pause',
+    imageCredit: 'Images créées avec une IA.',
     chroniclesCompleted: 'Chroniques achevées',
     selectFactionTitle: 'Choisissez Votre Commandement',
     selectFactionSubtitle:
@@ -257,7 +259,7 @@ export const translations: Record<Language, TranslationDict> = {
       opProbeCost: '-5 Cohésion · +Lucidité',
       opFortify: 'Renforcer',
       opFortifyCost: '-6 Cohésion · +10 Forces',
-      dangerCritical: 'ALERTE CRITIQUE — Effondrement ou Silence imminent',
+      dangerCritical: 'ALERTE CRITIQUE : Effondrement ou Silence imminent',
     },
     scene: {
       intensityLow: 'Tension Latente',
@@ -308,22 +310,22 @@ export const translations: Record<Language, TranslationDict> = {
     endings: {
       awakening: {
         title: 'La Fin de l\'Éveil',
-        verdict: 'Victoire — Le Grand Silence est brisé et le libre arbitre renaît.',
+        verdict: 'Victoire : Le Grand Silence est brisé et le libre arbitre renaît.',
         tone: 'victory',
       },
       stagnation: {
         title: 'La Fin de la Stagnation',
-        verdict: 'Stase — Le multivers s\'est figé dans une perfection de cristal.',
+        verdict: 'Stase : Le multivers s\'est figé dans une perfection de cristal.',
         tone: 'neutral',
       },
       tyrannical: {
         title: 'La Fin Tyrannique',
-        verdict: 'Hégémonie — Vous avez vaincu les dieux pour devenir le nouveau tyran.',
+        verdict: 'Hégémonie : Vous avez vaincu les dieux pour devenir le nouveau tyran.',
         tone: 'neutral',
       },
       collapse: {
         title: 'Effondrement du Secteur',
-        verdict: 'Défaite — Vos forces ou votre cohésion ont cédé face à la tempête.',
+        verdict: 'Défaite : Vos forces ou votre cohésion ont cédé face à la tempête.',
         tone: 'defeat',
       },
     },
@@ -376,13 +378,14 @@ export const translations: Record<Language, TranslationDict> = {
     },
   },
   en: {
-    title: 'Versefall',
+    title: 'VerseFall',
     subtitle: 'War of the Absolutes',
     tagline:
       'Command one of six multiversal powers, unravel the conspiracy of the Great Silence, and decide the fate of free will.',
     startCampaign: 'Start Campaign',
     resumeCampaign: 'Resume Chronicle',
     controlHint: 'Enter Start · 1-3 Choices · S Surge · G Star-Map · C Codex · Esc Pause',
+    imageCredit: 'Images created with AI.',
     chroniclesCompleted: 'Chronicles completed',
     selectFactionTitle: 'Choose Your Command',
     selectFactionSubtitle:
@@ -497,7 +500,7 @@ export const translations: Record<Language, TranslationDict> = {
       opProbeCost: '-5 Cohesion · +Insight',
       opFortify: 'Reinforce',
       opFortifyCost: '-6 Cohesion · +10 Forces',
-      dangerCritical: 'CRITICAL ALERT — Collapse or Silent Perfection imminent',
+      dangerCritical: 'CRITICAL ALERT : Collapse or Silent Perfection imminent',
     },
     scene: {
       intensityLow: 'Low Tension',
@@ -548,22 +551,22 @@ export const translations: Record<Language, TranslationDict> = {
     endings: {
       awakening: {
         title: 'The Awakening Ending',
-        verdict: 'Victory — The Great Silence shatters and free will endures.',
+        verdict: 'Victory : The Great Silence shatters and free will endures.',
         tone: 'victory',
       },
       stagnation: {
         title: 'The Stagnation Ending',
-        verdict: 'Stasis — The multiverse freezes into immaculate crystal.',
+        verdict: 'Stasis : The multiverse freezes into immaculate crystal.',
         tone: 'neutral',
       },
       tyrannical: {
         title: 'The Tyrannical Ending',
-        verdict: 'Hegemony — You toppled the wardens only to claim their throne.',
+        verdict: 'Hegemony : You toppled the wardens only to claim their throne.',
         tone: 'neutral',
       },
       collapse: {
         title: 'Sector Collapse',
-        verdict: 'Defeat — Your fleets or internal cohesion fractured under pressure.',
+        verdict: 'Defeat : Your fleets or internal cohesion fractured under pressure.',
         tone: 'defeat',
       },
     },
@@ -599,7 +602,7 @@ export const translations: Record<Language, TranslationDict> = {
         name: 'Celestial Purity',
         archetype: 'Theocratic Order',
         description:
-          'Monolithic marble-cathedral theocracy fueled by iron discipline — a formidable power dangerously close to the Célestes\' creed.',
+          'Monolithic marble-cathedral theocracy fueled by iron discipline, a formidable power dangerously close to the Célestes\' creed.',
       },
       weavers: {
         name: 'Ancient Weavers',

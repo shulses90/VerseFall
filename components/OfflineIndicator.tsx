@@ -14,13 +14,13 @@ export const OfflineIndicator: React.FC<OfflineIndicatorProps> = ({ language }) 
   return (
     <div
       role="status"
-      className="fixed bottom-4 left-4 z-50 flex items-center gap-2 bg-obsidian-900 border border-brass-400/55 px-3.5 py-2 text-xs font-mono text-brass-200"
+      className="fixed bottom-4 left-4 z-50 flex items-center gap-2 om-win bg-obsidian-900 border border-brass-400/55 px-3.5 py-2 text-xs font-mono text-brass-200"
     >
       <WifiOff className="w-3.5 h-3.5 text-brass-400 shrink-0" aria-hidden="true" />
       <span>
         {language === 'fr'
-          ? 'Mode Hors-Ligne — Chronique locale active'
-          : 'Offline Mode — Local Chronicle active'}
+          ? 'Mode hors ligne : chronique locale active'
+          : 'Offline mode: local chronicle active'}
       </span>
     </div>
   );

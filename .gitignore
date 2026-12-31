@@ -31,3 +31,6 @@ dist-ssr
 # Fabriqué par AI Studio, inutile au jeu
 .aistudio/artifacts
 dev-dist
+
+# Version publique construite (npm run build:public)
+dist-public

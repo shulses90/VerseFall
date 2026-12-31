@@ -89,7 +89,7 @@ const RelicDraftModal: React.FC<RelicDraftModalProps> = ({
       aria-label={t.tactics.relicDraftTitle}
       className="fixed inset-0 bg-obsidian-950/90 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
     >
-      <div className="w-full max-w-4xl bg-obsidian-900 border border-brass-400/50 p-6 sm:p-8 animate-panel-in my-auto relative">
+      <div className="w-full max-w-4xl om-win bg-obsidian-900 border border-brass-400/50 p-6 sm:p-8 animate-panel-in my-auto relative">
         <p className="text-xs font-mono text-brass-400">
           {t.actLabel} {act} · {t.acts[act].title}
         </p>
@@ -132,7 +132,7 @@ const RelicDraftModal: React.FC<RelicDraftModalProps> = ({
                 <button
                   type="button"
                   onClick={() => onSelectRelic(id)}
-                  className="w-full py-2.5 min-h-[42px] bg-brass-400 hover:bg-brass-300 text-obsidian-950 font-semibold text-xs tracking-wide transition-colors"
+                  className="w-full py-2.5 min-h-[42px] om-plate text-obsidian-950 font-semibold text-xs tracking-wide transition-colors"
                 >
                   {t.tactics.relicChoose}
                 </button>

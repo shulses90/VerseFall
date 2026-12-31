@@ -691,7 +691,12 @@ export const updateSectorCrises = (
 export const buildRelicDraft = (ownedRelics: RelicId[]): RelicId[] | null => {
   const available = ALL_RELIC_IDS.filter((id) => !ownedRelics.includes(id));
   if (available.length === 0) return null;
-  return available.slice(0, 3);
+  // Tirage au hasard : deux des six reliques n'apparaissaient jamais.
+  const shuffled = available
+    .map((id) => ({ id, rank: Math.random() }))
+    .sort((a, b) => a.rank - b.rank)
+    .map(({ id }) => id);
+  return shuffled.slice(0, 3);
 };
 
 export const claimRelic = (

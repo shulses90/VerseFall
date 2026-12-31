@@ -48,9 +48,11 @@ import {
   updateSectorCrises,
 } from './lib/gameEngine';
 import { generateOfflineTurn } from './lib/offlineCampaign';
+import { EARLY_EPILOGUES } from './lib/offlineScenes';
 import { LORE_DATA } from './lore';
 import { translations } from './translations';
 import { checkServerHealth, fetchNextAiScene } from './services/storyClient';
+import { PUBLIC_BUILD } from './lib/build';
 import {
   clearActiveCampaign,
   loadActiveCampaign,
@@ -92,7 +94,7 @@ const App: React.FC = () => {
   const [chronicles, setChronicles] = useState<ChronicleRecord[]>(() =>
     loadChronicles()
   );
-  const [geminiAvailable, setGeminiAvailable] = useState<boolean>(true);
+  const [geminiAvailable, setGeminiAvailable] = useState<boolean>(!PUBLIC_BUILD);
   const [selectedSectorId, setSelectedSectorId] = useState<FactionId>('aethelgard');
   const [isCodexOpen, setIsCodexOpen] = useState<boolean>(false);
   const [isMapDrawerOpen, setIsMapDrawerOpen] = useState<boolean>(false);
@@ -265,7 +267,8 @@ const App: React.FC = () => {
             };
 
       const alliesCount = countAlliedFactions(nextSectors, baseCampaign.factionId);
-      const nextAct = computeActProgress(nextTurnNumber, nextResources.insight, alliesCount);
+      // La scène d'ouverture reste dans l'acte I : sinon deux peuples perdaient leur première relique.
+      const nextAct = isOpening ? 1 : computeActProgress(nextTurnNumber, nextResources.insight, alliesCount);
 
       const finalEnding = evaluateEndingCondition(
         nextResources,
@@ -382,7 +385,10 @@ const App: React.FC = () => {
           loreUnlockedCount: nextCampaign.unlockedLore.length,
           totalLoreCount: TOTAL_LORE_COUNT,
           finalResources: { ...nextResources },
-          epilogue: response.scene,
+          epilogue:
+            response.ending === finalEnding
+              ? response.scene
+              : EARLY_EPILOGUES[finalEnding]?.[baseCampaign.language] ?? response.scene,
         };
         setEndSummary(summary);
         const updatedChronicles = recordCompletedChronicle({
@@ -757,7 +763,8 @@ const App: React.FC = () => {
       const isTypingInInput = activeTag === 'input' || activeTag === 'textarea';
 
       if (gameState === GameState.TITLE) {
-        if ((e.key === 'Enter' || e.key === ' ') && !isTypingInInput) {
+        // Un bouton qui a le focus (« Reprendre », la langue) garde sa propre action.
+        if ((e.key === 'Enter' || e.key === ' ') && !isTypingInInput && activeTag !== 'button') {
           e.preventDefault();
           playSfx('confirm');
           setGameState(GameState.FACTION_SELECT);
@@ -981,7 +988,7 @@ const App: React.FC = () => {
           {sectorOpFeedback && (
             <div
               role="status"
-              className="bg-obsidian-900 border border-emerald-400/45 px-4 py-2.5 text-xs font-mono text-emerald-300 animate-panel-in"
+              className="om-win bg-obsidian-900 border border-emerald-400/45 px-4 py-2.5 text-xs font-mono text-emerald-300 animate-panel-in"
             >
               {sectorOpFeedback}
             </div>
@@ -1064,7 +1071,7 @@ const App: React.FC = () => {
 
           {/* Newly Unlocked Lore Banner */}
           {currentTurn && currentTurn.newlyUnlockedLore.length > 0 && (
-            <div className="bg-obsidian-900 border border-brass-400/35 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div className="om-win bg-obsidian-900 border border-brass-400/35 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 text-xs text-brass-200">
                 <BookOpen className="w-4 h-4 text-brass-400 shrink-0" aria-hidden="true" />
                 <span>
@@ -1095,7 +1102,7 @@ const App: React.FC = () => {
           {gameState === GameState.LOADING && (
             <div
               role="status"
-              className="bg-obsidian-900 border border-brass-400/25 px-5 py-6 flex items-center justify-center gap-3"
+              className="om-win bg-obsidian-900 border border-brass-400/25 px-5 py-6 flex items-center justify-center gap-3"
             >
               <div className="w-4 h-4 border-2 border-brass-400 border-t-transparent rounded-full animate-spin" />
               <span className="text-sm font-mono text-brass-200">
@@ -1108,7 +1115,7 @@ const App: React.FC = () => {
           {gameState === GameState.ERROR && (
             <div
               role="alert"
-              className="bg-obsidian-900 border border-rose-500/45 p-5 space-y-3 animate-panel-in"
+              className="om-win bg-obsidian-900 border border-rose-500/45 p-5 space-y-3 animate-panel-in"
             >
               <div className="flex items-center gap-2.5 text-rose-300">
                 <AlertTriangle className="w-5 h-5 shrink-0" aria-hidden="true" />
@@ -1129,7 +1136,7 @@ const App: React.FC = () => {
                       lastAttemptedSurge
                     )
                   }
-                  className="px-4 py-2.5 min-h-[40px] bg-brass-400 hover:bg-brass-300 text-obsidian-950 font-semibold text-xs transition-colors whitespace-nowrap"
+                  className="px-4 py-2.5 min-h-[40px] om-plate text-obsidian-950 font-semibold text-xs transition-colors whitespace-nowrap"
                 >
                   {t.scene.retryAi}
                 </button>
@@ -1146,7 +1153,7 @@ const App: React.FC = () => {
                       lastAttemptedSurge
                     );
                   }}
-                  className="px-4 py-2.5 min-h-[40px] bg-obsidian-850 hover:bg-obsidian-800 border border-slate-700 text-slate-200 text-xs transition-colors whitespace-nowrap"
+                  className="px-4 py-2.5 min-h-[40px] om-plate-night border border-slate-700 text-slate-200 text-xs transition-colors whitespace-nowrap"
                 >
                   {t.scene.switchOffline}
                 </button>
@@ -1280,7 +1287,7 @@ const App: React.FC = () => {
                 <button
                   type="submit"
                   disabled={!customOrder.trim() || isRolling}
-                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[44px] bg-brass-400 hover:bg-brass-300 disabled:bg-obsidian-850 disabled:text-slate-500 disabled:cursor-not-allowed text-obsidian-950 font-semibold text-xs tracking-wide transition-colors whitespace-nowrap"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[44px] om-plate disabled:bg-obsidian-850 disabled:text-slate-500 disabled:cursor-not-allowed text-obsidian-950 font-semibold text-xs tracking-wide transition-colors whitespace-nowrap"
                 >
                   <Send className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>{t.scene.sendOrder}</span>
@@ -1293,7 +1300,7 @@ const App: React.FC = () => {
         {/* Right Command Sidebar (Desktop 4 cols): Act Objective + Active Relics + Interactive Star-Map */}
         <aside className="hidden lg:flex lg:col-span-4 flex-col gap-5 sticky top-5">
           {/* Current Act Objective */}
-          <div className="bg-obsidian-900 border border-brass-400/20 p-4">
+          <div className="om-win bg-obsidian-900 border border-brass-400/20 p-4">
             <div className="flex items-baseline justify-between gap-2">
               <p className="text-xs font-mono text-brass-400">
                 {t.actLabel} {campaign.act} / 4
@@ -1369,7 +1376,7 @@ const App: React.FC = () => {
           onClick={() => setIsMapDrawerOpen(false)}
         >
           <div
-            className="w-full max-w-md max-h-[85vh] overflow-y-auto bg-obsidian-900 border border-brass-400/35"
+            className="w-full max-w-md max-h-[85vh] overflow-y-auto om-win bg-obsidian-900 border border-brass-400/35"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="px-4 py-3 border-b border-slate-800 flex items-center justify-between">

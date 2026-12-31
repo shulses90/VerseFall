@@ -2,6 +2,7 @@ import React from 'react';
 import { CampaignMode, Language } from '../types';
 import { translations } from '../translations';
 import PWAInstallButton from './PWAInstallButton';
+import { PUBLIC_BUILD } from '../lib/build';
 
 interface PauseModalProps {
   language: Language;
@@ -37,7 +38,7 @@ const PauseModal: React.FC<PauseModalProps> = ({
       onClick={onResume}
     >
       <div
-        className="w-full max-w-md bg-obsidian-900 border border-brass-400/35 p-6 sm:p-7 animate-panel-in"
+        className="w-full max-w-md om-win bg-obsidian-900 border border-brass-400/35 p-6 sm:p-7 animate-panel-in"
         onClick={(e) => e.stopPropagation()}
       >
         <h2 className="font-display text-2xl font-semibold text-brass-200 text-center">
@@ -95,7 +96,8 @@ const PauseModal: React.FC<PauseModalProps> = ({
             </div>
           </div>
 
-          {/* Narrative Engine Mode */}
+          {/* Moteur de l'histoire : absent de la version publique, qui n'a pas d'IA */}
+          {!PUBLIC_BUILD && (
           <div className="flex items-center justify-between gap-3">
             <span className="text-xs text-slate-300">{t.pauseModal.mode}</span>
             <div className="inline-flex bg-obsidian-950 border border-slate-800 p-0.5">
@@ -123,6 +125,7 @@ const PauseModal: React.FC<PauseModalProps> = ({
               </button>
             </div>
           </div>
+          )}
         </div>
 
         {/* Actions */}
@@ -130,7 +133,7 @@ const PauseModal: React.FC<PauseModalProps> = ({
           <button
             type="button"
             onClick={onResume}
-            className="w-full py-3 min-h-[44px] bg-brass-400 hover:bg-brass-300 text-obsidian-950 font-semibold text-sm transition-colors"
+            className="w-full py-3 min-h-[44px] om-plate text-obsidian-950 font-semibold text-sm transition-colors"
           >
             {t.pauseModal.resume}
           </button>
@@ -138,7 +141,7 @@ const PauseModal: React.FC<PauseModalProps> = ({
           <button
             type="button"
             onClick={onSaveAndTitle}
-            className="w-full py-2.5 min-h-[44px] bg-obsidian-850 hover:bg-obsidian-800 border border-slate-700 text-slate-200 text-sm transition-colors"
+            className="w-full py-2.5 min-h-[44px] om-plate-night border border-slate-700 text-slate-200 text-sm transition-colors"
           >
             {t.pauseModal.saveAndTitle}
           </button>

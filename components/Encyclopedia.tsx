@@ -57,7 +57,7 @@ const Encyclopedia: React.FC<EncyclopediaProps> = ({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-5xl h-[85vh] max-h-[760px] bg-obsidian-900 border border-brass-400/35 flex flex-col overflow-hidden animate-panel-in"
+        className="w-full max-w-5xl h-[85vh] max-h-[760px] om-win bg-obsidian-900 border border-brass-400/35 flex flex-col overflow-hidden animate-panel-in"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
@@ -74,7 +74,7 @@ const Encyclopedia: React.FC<EncyclopediaProps> = ({
             type="button"
             onClick={onClose}
             aria-label={t.codex.close}
-            className="w-10 h-10 inline-flex items-center justify-center bg-obsidian-850 hover:bg-obsidian-800 border border-slate-700 text-slate-300 hover:text-brass-200 transition-colors"
+            className="w-10 h-10 inline-flex items-center justify-center om-plate-night border border-slate-700 text-slate-300 hover:text-brass-200 transition-colors"
           >
             <X className="w-5 h-5" aria-hidden="true" />
           </button>

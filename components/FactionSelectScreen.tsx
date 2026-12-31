@@ -4,6 +4,7 @@ import { CampaignMode, FactionId, Language } from '../types';
 import { FACTIONS, FACTION_LIST } from '../lib/factions';
 import { translations } from '../translations';
 import { FactionCrest } from './FactionCrest';
+import { PUBLIC_BUILD } from '../lib/build';
 
 interface FactionSelectScreenProps {
   language: Language;
@@ -58,7 +59,7 @@ const FactionSelectScreen: React.FC<FactionSelectScreenProps> = ({
             </p>
           </div>
 
-          {/* Narrative Engine Mode Segmented Control */}
+          {!PUBLIC_BUILD && (
           <div className="flex flex-col items-start sm:items-end gap-1.5">
             <span className="text-xs text-slate-400">{t.campaignModeLabel}</span>
             <div className="inline-flex bg-obsidian-900 border border-slate-800 p-1">
@@ -89,6 +90,7 @@ const FactionSelectScreen: React.FC<FactionSelectScreenProps> = ({
               {mode === 'ai' ? t.modeAiHint : t.modeOfflineHint}
             </p>
           </div>
+          )}
         </div>
 
         {/* 2-Column Split: Left 6 Faction Rail | Right Panoramic Spotlight */}
@@ -114,8 +116,8 @@ const FactionSelectScreen: React.FC<FactionSelectScreenProps> = ({
                 >
                   <FactionCrest factionId={fid} className="w-9 h-9 shrink-0 mt-0.5" />
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-baseline justify-between gap-2">
-                      <h2 className="font-display text-base font-semibold text-slate-100 truncate">
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+                      <h2 className="font-display text-base font-semibold text-slate-100">
                         {info.name}
                       </h2>
                       <span
@@ -135,7 +137,7 @@ const FactionSelectScreen: React.FC<FactionSelectScreenProps> = ({
           </div>
 
           {/* Right Spotlight */}
-          <div className="lg:col-span-7 bg-obsidian-900 border border-brass-400/25 flex flex-col overflow-hidden">
+          <div className="lg:col-span-7 om-win bg-obsidian-900 border border-brass-400/25 flex flex-col overflow-hidden">
             {/* Faction Key Art Banner */}
             <div className="relative h-56 sm:h-72 w-full bg-obsidian-950 overflow-hidden">
               <img
@@ -234,9 +236,9 @@ const FactionSelectScreen: React.FC<FactionSelectScreenProps> = ({
                 <button
                   type="button"
                   onClick={() => onSelectFaction(selectedId, mode)}
-                  className="px-7 py-3.5 min-h-[48px] bg-brass-400 hover:bg-brass-300 text-obsidian-950 font-semibold text-sm tracking-wide transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brass-200 whitespace-nowrap"
+                  className="px-7 py-3.5 min-h-[48px] om-plate text-obsidian-950 font-semibold text-sm tracking-wide transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brass-200 whitespace-nowrap"
                 >
-                  {t.takeCommand} — {activeCopy.name}
+                  {t.takeCommand}
                 </button>
               </div>
             </div>
